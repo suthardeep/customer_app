@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -56,13 +55,17 @@ class FirebaseService {
       // Subscribe to default topics
       await subscribeTopic(topic: "all");
 
-      LogsUtils.debug("Firebase services initialized successfully",
-          name: "FirebaseService");
+      LogsUtils.debug(
+        "Firebase services initialized successfully",
+        name: "FirebaseService",
+      );
 
       getToken();
     } catch (e) {
-      LogsUtils.error("Error initializing Firebase services: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error initializing Firebase services: ${e.toString()}",
+        name: "FirebaseService",
+      );
     }
   }
 
@@ -81,14 +84,16 @@ class FirebaseService {
 
       // Initialize local notifications
       await _flutterLocalNotificationsPlugin.initialize(
-          const InitializationSettings(
-              android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-              iOS: DarwinInitializationSettings(
-                requestAlertPermission: true,
-                requestBadgePermission: true,
-                requestSoundPermission: true,
-              )),
-          onDidReceiveNotificationResponse: onDidReceiveNotificationResponse);
+        const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: true,
+            requestBadgePermission: true,
+            requestSoundPermission: true,
+          ),
+        ),
+        onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
+      );
 
       // Create notification channel on Android
       if (Platform.isAndroid) {
@@ -98,11 +103,15 @@ class FirebaseService {
       // Setup listeners
       _setupNotificationListeners();
 
-      LogsUtils.debug("Notification services initialized successfully",
-          name: "FirebaseService");
+      LogsUtils.debug(
+        "Notification services initialized successfully",
+        name: "FirebaseService",
+      );
     } catch (e) {
-      LogsUtils.error("Error initializing notification services: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error initializing notification services: ${e.toString()}",
+        name: "FirebaseService",
+      );
       // Continue execution even if notification setup fails
     }
   }
@@ -110,24 +119,28 @@ class FirebaseService {
   /// Create notification channel for Android
   Future<void> _createAndroidNotificationChannel() async {
     try {
-      final androidNotificationPlugin =
-          _flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
+      final androidNotificationPlugin = _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
 
-      await androidNotificationPlugin
-          ?.createNotificationChannel(AndroidNotificationChannel(
-        channelId, // id
-        channelName, // title
-        description: channelDescription,
-        importance: Importance.max,
-        enableVibration: true,
-        playSound: true,
-      ));
+      await androidNotificationPlugin?.createNotificationChannel(
+        AndroidNotificationChannel(
+          channelId, // id
+          channelName, // title
+          description: channelDescription,
+          importance: Importance.max,
+          enableVibration: true,
+          playSound: true,
+        ),
+      );
 
       LogsUtils.debug("Android notification channel created", name: "FirebaseService");
     } catch (e) {
-      LogsUtils.error("Error creating Android notification channel: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error creating Android notification channel: ${e.toString()}",
+        name: "FirebaseService",
+      );
     }
   }
 
@@ -145,8 +158,9 @@ class FirebaseService {
       );
 
       LogsUtils.debug(
-          "iOS notification permission status: ${settings.authorizationStatus.name}",
-          name: "FirebaseService");
+        "iOS notification permission status: ${settings.authorizationStatus.name}",
+        name: "FirebaseService",
+      );
 
       // Set foreground notification presentation options for iOS
       await _messaging.setForegroundNotificationPresentationOptions(
@@ -155,8 +169,10 @@ class FirebaseService {
         sound: true,
       );
     } catch (e) {
-      LogsUtils.error("Error requesting iOS notification permission: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error requesting iOS notification permission: ${e.toString()}",
+        name: "FirebaseService",
+      );
     }
   }
 
@@ -167,11 +183,15 @@ class FirebaseService {
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
 
-      LogsUtils.debug("Android notification permission requested",
-          name: "FirebaseService");
+      LogsUtils.debug(
+        "Android notification permission requested",
+        name: "FirebaseService",
+      );
     } catch (e) {
-      LogsUtils.error("Error requesting Android notification permission: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error requesting Android notification permission: ${e.toString()}",
+        name: "FirebaseService",
+      );
     }
   }
 
@@ -183,12 +203,16 @@ class FirebaseService {
       }
 
       _cachedFcmToken = await _messaging.getToken();
-      LogsUtils.debug("FCM token retrieved: ${_cachedFcmToken?.substring(0, 10)}...",
-          name: "FirebaseService");
+      LogsUtils.debug(
+        "FCM token retrieved: ${_cachedFcmToken?.substring(0, 10)}...",
+        name: "FirebaseService",
+      );
       return _cachedFcmToken ?? "";
     } catch (e) {
-      LogsUtils.error("Error retrieving FCM token: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error retrieving FCM token: ${e.toString()}",
+        name: "FirebaseService",
+      );
       return "";
     }
   }
@@ -202,8 +226,9 @@ class FirebaseService {
     _subscriptions['onMessage'] = FirebaseMessaging.onMessage.listen(_onMessage);
 
     // App opened from notification handler
-    _subscriptions['onMessageOpenedApp'] =
-        FirebaseMessaging.onMessageOpenedApp.listen(_onMessageOpenedApp);
+    _subscriptions['onMessageOpenedApp'] = FirebaseMessaging.onMessageOpenedApp.listen(
+      _onMessageOpenedApp,
+    );
 
     LogsUtils.debug("Notification listeners set up", name: "FirebaseService");
   }
@@ -221,8 +246,10 @@ class FirebaseService {
 
   /// Handle notification when app is opened from notification
   void _onMessageOpenedApp(RemoteMessage message) {
-    LogsUtils.debug("App opened from notification: ${message.messageId}",
-        name: "FirebaseService");
+    LogsUtils.debug(
+      "App opened from notification: ${message.messageId}",
+      name: "FirebaseService",
+    );
 
     // Handle navigation based on notification data
     // Example: Get.toNamed(RouterUtils.someRoute);
@@ -231,8 +258,7 @@ class FirebaseService {
   /// Handle notification tap
   void onDidReceiveNotificationResponse(NotificationResponse response) {
     // Handle notification tap
-    LogsUtils.debug("Notification tapped: ${response.payload}",
-        name: "FirebaseService");
+    LogsUtils.debug("Notification tapped: ${response.payload}", name: "FirebaseService");
   }
 
   /// Subscribe to FCM topic
@@ -273,12 +299,15 @@ class FirebaseService {
       await FirebaseMessaging.instance.unsubscribeFromTopic(allTopic);
       _subscribedTopics.remove("all");
 
-      LogsUtils.debug("Unsubscribed from topics: $playerTopic, $allTopic",
-          name: "FirebaseService");
+      LogsUtils.debug(
+        "Unsubscribed from topics: $playerTopic, $allTopic",
+        name: "FirebaseService",
+      );
     } catch (e) {
-      LogsUtils.error("Error unsubscribing from topics: ${e.toString()}",
-          name: "FirebaseService");
+      LogsUtils.error(
+        "Error unsubscribing from topics: ${e.toString()}",
+        name: "FirebaseService",
+      );
     }
   }
 }
-

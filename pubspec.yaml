@@ -56,7 +56,6 @@ dependencies:
   geolocator: ^14.0.1
 
   # Background tasks and tracking
-  background_task: ^0.2.0+2
   app_tracking_transparency: ^2.0.6+1
 
   # Firebase
@@ -79,6 +78,6 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/logo.png"
+  image_path: "assets/images/logo_icon.png"
   min_sdk_android: 21
   remove_alpha_ios: true

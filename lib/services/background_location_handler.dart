@@ -1,4 +1,4 @@
-import 'package:background_task/background_task.dart';
+// import 'package:background_task/background_task.dart';
 
 @pragma('vm:entry-point')
 Future<void> initializeBackgroundLocationTask() async {
@@ -8,4 +8,3 @@ Future<void> initializeBackgroundLocationTask() async {
   // BackgroundTask.initialize();
   // BackgroundTask.registerTask('locationTask', LocationTaskHandler());
 }
-

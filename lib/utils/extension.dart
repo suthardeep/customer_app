@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'package:gap/gap.dart';
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:aavak_egs/const/asset_const.dart';
 import 'package:aavak_egs/utils/enum.dart';
 
 extension NumExtension on num {
@@ -55,4 +53,3 @@ extension ImageName on String {
 }
 
 // Add your custom extensions here based on your project needs
-

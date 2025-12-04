@@ -1,4 +1,4 @@
-package com.aavak.egs.aavak_egs
+package com.aavak.egs
 
 import io.flutter.embedding.android.FlutterActivity
 
