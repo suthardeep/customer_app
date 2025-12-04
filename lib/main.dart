@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
+import 'package:aavak_egs/theme/app_theme.dart';
+import 'package:aavak_egs/theme/theme_controller.dart';
+import 'package:aavak_egs/utils/app_route_observer.dart';
+import 'package:aavak_egs/utils/app_utils.dart';
+import 'package:aavak_egs/utils/dilaog_utils.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
+import 'package:aavak_egs/services/background_location_handler.dart';
+import 'package:aavak_egs/services/deep_link_service.dart';
+import 'package:toastification/toastification.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await AppUtils.initDependency();
+    await initializeBackgroundLocationTask();
+
+    // Initialize deep links
+    final deepLinkService = DeepLinkService();
+    deepLinkService.initDeepLinks();
+    WidgetsFlutterBinding.ensureInitialized().addPostFrameCallback((_) async {
+      await AppTrackingTransparency.requestTrackingAuthorization();
+    });
+  } catch (e) {
+    // Log error but don't crash the app
+    print('Warning: Error during app initialization: $e');
+    print('App will continue with limited functionality');
+  }
+
+  try {
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.light,
+      ),
+    );
+
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  } catch (e) {
+    print('Warning: Error setting system UI: $e');
+  }
+
+  runApp(MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      final ThemeController themeController = Get.put(ThemeController());
+      return ToastificationWrapper(
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1)),
+          child: GetMaterialApp(
+            title: 'Aavak EGS',
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeController.themeMode,
+            navigatorKey: DialogUtils.navigatorKey,
+            initialRoute: RouterUtils.initialRouter,
+            getPages: RouterUtils.pages,
+            scrollBehavior: const ScrollBehavior().copyWith(
+              physics: const BouncingScrollPhysics(),
+            ),
+            navigatorObservers: [AppRouteObserver()],
+            builder: (context, child) {
+              // Add error boundary for better crash handling
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1)),
+                child: child!,
+              );
+            },
+          ),
+        ),
+      );
+    } catch (e) {
+      print('Error building MyApp: $e');
+      // Return a simple error widget if there's a critical error
+      return MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error, size: 64, color: Colors.red),
+                const SizedBox(height: 16),
+                Text('App Error: $e'),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    // Try to restart the app
+                    runApp(MyApp());
+                  },
+                  child: const Text('Restart App'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+  }
+}
