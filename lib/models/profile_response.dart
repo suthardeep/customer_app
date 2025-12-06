@@ -15,18 +15,49 @@ class ProfileResponse {
   });
 
   factory ProfileResponse.fromJson(Map<String, dynamic> json) {
-    return ProfileResponse(
-      id: json['id'] as String,
-      phone: json['phone'] as String,
-      platforms: (json['platforms'] as List<dynamic>?)
-              ?.map((e) => Platform.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
-      devices: (json['devices'] as List<dynamic>?)
-              ?.map((e) => Device.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
-    );
+    try {
+      // Handle both aavakUserId (from API) and id
+      final userId = (json['aavakUserId'] ?? json['id'] ?? '') as String;
+      final phone = (json['phone'] ?? '') as String;
+
+      // Handle platforms - can be array of strings or array of Platform objects
+      List<Platform> platformsList = [];
+      if (json['platforms'] != null) {
+        final platformsData = json['platforms'];
+        if (platformsData is List) {
+          platformsList = platformsData.map((e) {
+            if (e is String) {
+              // If it's a string, create a Platform object with default role
+              return Platform(platform: e, role: 'user');
+            } else if (e is Map<String, dynamic>) {
+              // If it's already a Platform object
+              return Platform.fromJson(e);
+            }
+            return Platform(platform: e.toString(), role: 'user');
+          }).toList();
+        }
+      }
+
+      // Handle devices - may not exist in response
+      List<Device> devicesList = [];
+      if (json['devices'] != null) {
+        final devicesData = json['devices'];
+        if (devicesData is List) {
+          devicesList = devicesData
+              .map((e) => Device.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+
+      return ProfileResponse(
+        id: userId,
+        phone: phone,
+        platforms: platformsList,
+        devices: devicesList,
+      );
+    } catch (e) {
+      throw Exception('Failed to parse ProfileResponse: $e. JSON: $json');
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -38,4 +69,3 @@ class ProfileResponse {
     };
   }
 }
-

@@ -7,6 +7,7 @@ import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 
 class OtpController extends GetxController {
   final otpController = TextEditingController();
@@ -83,7 +84,7 @@ class OtpController extends GetxController {
         SnackBarUtils.showSimple(
           title: 'Success',
           message: 'Login credentials shared with Aavak Finance',
-          color: Colors.green,
+          color: AppColors.success,
         );
       }
     } catch (e) {
@@ -93,7 +94,7 @@ class OtpController extends GetxController {
 
   @override
   void onClose() {
-    otpController.dispose();
     super.onClose();
+    otpController.dispose();
   }
 }

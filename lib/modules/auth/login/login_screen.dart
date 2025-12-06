@@ -21,11 +21,7 @@ class LoginScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Logo
-              Image.asset(
-                AssetConst.appLogo,
-                height: 120,
-                width: 120,
-              ),
+              Image.asset(AssetConst.appLogo, height: 120, width: 120),
               const SizedBox(height: 40),
 
               // Title
@@ -35,10 +31,7 @@ class LoginScreen extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
               const SizedBox(height: 8),
-              const CustomText(
-                text: 'Enter your phone number to continue',
-                fontSize: 16,
-              ),
+              const CustomText(text: 'Enter your phone number to continue', fontSize: 16),
               const SizedBox(height: 40),
 
               // Phone Input
@@ -65,4 +58,3 @@ class LoginScreen extends StatelessWidget {
     );
   }
 }
-

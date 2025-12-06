@@ -38,8 +38,8 @@ Future<DateTime?> showDateTimePicker({
     builder: (context, child) {
       return Theme(
         data: ThemeData.light().copyWith(
-          primaryColor: context.secondoryColor,
-          colorScheme: ColorScheme.light(primary: context.secondoryColor),
+          primaryColor: context.secondaryColor,
+          colorScheme: ColorScheme.light(primary: context.secondaryColor),
           buttonTheme: ButtonThemeData(textTheme: ButtonTextTheme.primary),
         ),
         child: child!,
@@ -57,8 +57,8 @@ Future<DateTime?> showDateTimePicker({
     builder: (context, child) {
       return Theme(
         data: ThemeData.light().copyWith(
-          primaryColor: context.secondoryColor,
-          colorScheme: ColorScheme.light(primary: context.secondoryColor),
+          primaryColor: context.secondaryColor,
+          colorScheme: ColorScheme.light(primary: context.secondaryColor),
           buttonTheme: ButtonThemeData(textTheme: ButtonTextTheme.primary),
         ),
         child: child!,
@@ -112,4 +112,3 @@ int getEndOfWeekEpoch(DateTime date) {
   final endOfWeek = date.add(Duration(days: daysToSunday));
   return getEndOfDayEpoch(endOfWeek);
 }
-

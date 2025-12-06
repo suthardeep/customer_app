@@ -6,9 +6,14 @@ class ApiConst {
 
   // Updated base URLs - Configure these using environment variables
   // Example: flutter run --dart-define=base_url=https://api.example.com
-  static const String baseUrl = String.fromEnvironment("base_url", defaultValue: "https://api.example.com");
-  static const String baseUrlMedia = String.fromEnvironment("base_media_url", defaultValue: "https://media.example.com");
-  static const String baseUrlDns = String.fromEnvironment("dns", defaultValue: "");
+  static const String baseUrl = String.fromEnvironment(
+    "base_url",
+    defaultValue: "https://api.example.com",
+  );
+  static const String baseUrlMedia = String.fromEnvironment(
+    "base_media_url",
+    defaultValue: "https://media.example.com",
+  );
 
   /// Add model here for decode on api response
   /// if UserModel then add like this UserModel:UserModel.fromJson
@@ -36,4 +41,3 @@ class ApiConst {
 extension BaseApiExtension on String {
   String getMediaUrl() => "${ApiConst.baseUrlMedia}$this";
 }
-

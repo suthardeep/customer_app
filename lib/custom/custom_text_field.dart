@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 
 class CustomTextField extends StatefulWidget {
   final String? label;
@@ -54,8 +55,9 @@ class _CustomTextFieldState extends State<CustomTextField> {
   @override
   Widget build(BuildContext context) {
     final Color resolvedTextColor =
-        widget.textColor ?? (widget.isFilled ? Colors.white : Colors.white);
-    final Color resolvedFillColor = widget.fillColor ?? const Color(0xFF2A2A2A);
+        widget.textColor ?? (widget.isFilled ? Colors.black : Colors.white);
+    final Color resolvedFillColor = widget.fillColor ?? context.cardColor;
+    final Color resolvedBorderColor = widget.borderColor ?? context.borderColor;
 
     return TextField(
       focusNode: widget.focusNode,
@@ -100,11 +102,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             ),
           ),
         ),
-        prefixIcon: widget.prefixIcon == null
-            ? null
-            : Icon(
-                widget.prefixIcon,
-              ),
+        prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
         suffixIcon: widget.suffixIcon,
         filled: widget.isFilled,
         fillColor: widget.isFilled ? resolvedFillColor : null,
@@ -114,10 +112,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius ?? 8)),
               )
             : OutlineInputBorder(
-                borderSide: BorderSide(
-                    color: widget.borderColor ?? Color(0xffE1E6ED), width: 0.8),
-                borderRadius:
-                    BorderRadius.all(Radius.circular(widget.borderRadius ?? 12)),
+                borderSide: BorderSide(color: resolvedBorderColor, width: 0.8),
+                borderRadius: BorderRadius.all(
+                  Radius.circular(widget.borderRadius ?? 12),
+                ),
               ),
         focusedBorder: widget.isFilled
             ? OutlineInputBorder(
@@ -125,10 +123,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius ?? 8)),
               )
             : OutlineInputBorder(
-                borderSide: BorderSide(
-                    color: widget.borderColor ?? Color(0xffE1E6ED), width: 0.8),
-                borderRadius:
-                    BorderRadius.all(Radius.circular(widget.borderRadius ?? 12)),
+                borderSide: BorderSide(color: resolvedBorderColor, width: 0.8),
+                borderRadius: BorderRadius.all(
+                  Radius.circular(widget.borderRadius ?? 12),
+                ),
               ),
         border: widget.isFilled
             ? OutlineInputBorder(
@@ -136,13 +134,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius ?? 8)),
               )
             : OutlineInputBorder(
-                borderSide: BorderSide(
-                    color: widget.borderColor ?? Color(0xffE1E6ED), width: 0.8),
-                borderRadius:
-                    BorderRadius.all(Radius.circular(widget.borderRadius ?? 12)),
+                borderSide: BorderSide(color: resolvedBorderColor, width: 0.8),
+                borderRadius: BorderRadius.all(
+                  Radius.circular(widget.borderRadius ?? 12),
+                ),
               ),
       ),
     );
   }
 }
-

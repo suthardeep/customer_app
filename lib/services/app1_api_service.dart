@@ -58,13 +58,13 @@ class App1ApiService {
 
   // Get device ID
   static Future<String> getDeviceId() async {
-    final deviceInfo = await DeviceInfoPlugin().deviceInfo;
+    final deviceInfo = DeviceInfoPlugin();
     if (Platform.isAndroid) {
-      var build = await (deviceInfo as AndroidDeviceInfo).id;
-      return build;
+      var androidInfo = await deviceInfo.androidInfo;
+      return androidInfo.id;
     } else if (Platform.isIOS) {
-      var data = await (deviceInfo as IosDeviceInfo).identifierForVendor;
-      return data ?? '';
+      var iosInfo = await deviceInfo.iosInfo;
+      return iosInfo.identifierForVendor ?? '';
     }
     return '';
   }
@@ -109,17 +109,10 @@ class App1ApiService {
   static Future<ApiResponse<SendOtpResponse>> sendOtp(String phone) async {
     try {
       final formattedPhone = _formatPhoneNumber(phone);
-      final deviceId = await getDeviceId();
-      final fcmToken = await getFcmToken();
 
-      final url = '$baseUrl/auth/otp/send';
+      final url = '$baseUrl/auth/send-otp';
       final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
-      final body = jsonEncode({
-        'phone': formattedPhone,
-        'platform': platform,
-        'deviceId': deviceId,
-        'fcmToken': fcmToken,
-      });
+      final body = jsonEncode({'phone': formattedPhone});
 
       _logRequest('POST', url, headers, body);
 
@@ -129,11 +122,26 @@ class App1ApiService {
 
       final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
-      if (response.statusCode == 200) {
-        return ApiResponse.fromJson(
-          jsonResponse,
-          (data) => SendOtpResponse.fromJson(data),
-        );
+      // Accept both 200 (OK) and 201 (Created) as success
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        try {
+          return ApiResponse.fromJson(
+            jsonResponse,
+            (data) => SendOtpResponse.fromJson(data),
+          );
+        } catch (parseError, stackTrace) {
+          _logResponse(500, '', 'Parse Error: $parseError');
+          LogsUtils.error(
+            'Failed to parse sendOtp response: $parseError',
+            error: parseError,
+            stackTrace: stackTrace,
+            name: 'App1ApiService',
+          );
+          return ApiResponse<SendOtpResponse>(
+            statusCode: 500,
+            message: 'Failed to parse response: $parseError',
+          );
+        }
       } else {
         return ApiResponse<SendOtpResponse>(
           statusCode: response.statusCode,
@@ -156,7 +164,7 @@ class App1ApiService {
       final deviceId = await getDeviceId();
       final fcmToken = await getFcmToken();
 
-      final url = '$baseUrl/auth/otp/verify';
+      final url = '$baseUrl/auth/verify-otp';
       final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
       final body = jsonEncode({
         'phone': formattedPhone,
@@ -174,16 +182,40 @@ class App1ApiService {
 
       final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
-      if (response.statusCode == 200) {
-        return ApiResponse.fromJson(jsonResponse, (data) => AuthResponse.fromJson(data));
+      // Accept both 200 (OK) and 201 (Created) as success
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        try {
+          return ApiResponse.fromJson(
+            jsonResponse,
+            (data) => AuthResponse.fromJson(data),
+          );
+        } catch (parseError, stackTrace) {
+          _logResponse(500, '', 'Parse Error: $parseError');
+          LogsUtils.error(
+            'Failed to parse verifyOtp response: $parseError',
+            error: parseError,
+            stackTrace: stackTrace,
+            name: 'App1ApiService',
+          );
+          return ApiResponse<AuthResponse>(
+            statusCode: 500,
+            message: 'Failed to parse response: $parseError',
+          );
+        }
       } else {
         return ApiResponse<AuthResponse>(
           statusCode: response.statusCode,
           message: _parseErrorMessage(jsonResponse),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       _logResponse(500, '', 'Error: $e');
+      LogsUtils.error(
+        'Error in verifyOtp: $e',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'App1ApiService',
+      );
       return ApiResponse<AuthResponse>(statusCode: 500, message: 'Error: $e');
     }
   }
@@ -196,7 +228,7 @@ class App1ApiService {
       final deviceId = await getDeviceId();
       final fcmToken = await getFcmToken();
 
-      final url = '$baseUrl/auth/refresh';
+      final url = '$baseUrl/auth/refresh-token';
       final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
       final body = jsonEncode({
         'refreshToken': refreshToken,
@@ -212,7 +244,8 @@ class App1ApiService {
 
       final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
-      if (response.statusCode == 200) {
+      // Accept both 200 (OK) and 201 (Created) as success
+      if (response.statusCode >= 200 && response.statusCode < 300) {
         final refreshResponse = ApiResponse.fromJson(
           jsonResponse,
           (data) => RefreshTokenResponse.fromJson(data),
@@ -289,19 +322,40 @@ class App1ApiService {
 
       final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
-      if (response.statusCode == 200) {
-        return ApiResponse.fromJson(
-          jsonResponse,
-          (data) => ProfileResponse.fromJson(data),
-        );
+      // Accept both 200 (OK) and 201 (Created) as success
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        try {
+          return ApiResponse.fromJson(
+            jsonResponse,
+            (data) => ProfileResponse.fromJson(data),
+          );
+        } catch (parseError, stackTrace) {
+          _logResponse(500, '', 'Parse Error: $parseError');
+          LogsUtils.error(
+            'Failed to parse getProfile response: $parseError',
+            error: parseError,
+            stackTrace: stackTrace,
+            name: 'App1ApiService',
+          );
+          return ApiResponse<ProfileResponse>(
+            statusCode: 500,
+            message: 'Failed to parse response: $parseError',
+          );
+        }
       } else {
         return ApiResponse<ProfileResponse>(
           statusCode: response.statusCode,
           message: _parseErrorMessage(jsonResponse),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       _logResponse(500, '', 'Error: $e');
+      LogsUtils.error(
+        'Error in getProfile: $e',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'App1ApiService',
+      );
       return ApiResponse<ProfileResponse>(statusCode: 500, message: 'Error: $e');
     }
   }
@@ -332,7 +386,8 @@ class App1ApiService {
 
       final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
-      if (response.statusCode == 200) {
+      // Accept both 200 (OK) and 201 (Created) as success
+      if (response.statusCode >= 200 && response.statusCode < 300) {
         return ApiResponse.fromJson(jsonResponse, (data) => AuthResponse.fromJson(data));
       } else {
         return ApiResponse<AuthResponse>(

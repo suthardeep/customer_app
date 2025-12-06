@@ -5,11 +5,16 @@ class Platform {
   Platform({required this.platform, required this.role});
 
   factory Platform.fromJson(Map<String, dynamic> json) {
-    return Platform(platform: json['platform'] as String, role: json['role'] as String);
+    try {
+      final platform = (json['platform'] ?? '') as String;
+      final role = (json['role'] ?? 'user') as String;
+      return Platform(platform: platform, role: role);
+    } catch (e) {
+      throw Exception('Failed to parse Platform: $e. JSON: $json');
+    }
   }
 
   Map<String, dynamic> toJson() {
     return {'platform': platform, 'role': role};
   }
 }
-

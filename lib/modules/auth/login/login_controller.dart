@@ -6,6 +6,7 @@ import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 
 class LoginController extends GetxController {
   final phoneController = TextEditingController();
@@ -32,7 +33,7 @@ class LoginController extends GetxController {
         SnackBarUtils.showSimple(
           title: 'Login Request',
           message: 'Aavak Finance requested login. Please login to share credentials.',
-          color: Colors.blue,
+          color: AppColors.info,
         );
         _deepLinkService.clearDeepLinkState();
       } else {

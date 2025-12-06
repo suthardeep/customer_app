@@ -10,11 +10,22 @@ class RefreshTokenResponse {
   });
 
   factory RefreshTokenResponse.fromJson(Map<String, dynamic> json) {
-    return RefreshTokenResponse(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      hashToken: json['hashToken'] as String,
-    );
+    try {
+      // Handle both snake_case (from API) and camelCase
+      // Use null-aware operators to safely extract values
+      final accessToken = (json['access_token'] ?? json['accessToken'] ?? '') as String;
+      final refreshToken =
+          (json['refresh_token'] ?? json['refreshToken'] ?? '') as String;
+      final hashToken = (json['hashToken'] ?? '') as String;
+
+      return RefreshTokenResponse(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        hashToken: hashToken,
+      );
+    } catch (e) {
+      throw Exception('Failed to parse RefreshTokenResponse: $e. JSON: $json');
+    }
   }
 
   Map<String, dynamic> toJson() {

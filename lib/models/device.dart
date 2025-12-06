@@ -12,12 +12,21 @@ class Device {
   });
 
   factory Device.fromJson(Map<String, dynamic> json) {
-    return Device(
-      deviceId: json['deviceId'] as String,
-      fcmToken: json['fcmToken'] as String,
-      lastSeen: json['lastSeen'] as String,
-      hashToken: json['hashToken'] as String,
-    );
+    try {
+      final deviceId = (json['deviceId'] ?? '') as String;
+      final fcmToken = (json['fcmToken'] ?? '') as String;
+      final lastSeen = (json['lastSeen'] ?? '') as String;
+      final hashToken = (json['hashToken'] ?? '') as String;
+
+      return Device(
+        deviceId: deviceId,
+        fcmToken: fcmToken,
+        lastSeen: lastSeen,
+        hashToken: hashToken,
+      );
+    } catch (e) {
+      throw Exception('Failed to parse Device: $e. JSON: $json');
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -29,4 +38,3 @@ class Device {
     };
   }
 }
-

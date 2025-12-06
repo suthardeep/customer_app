@@ -50,19 +50,19 @@ class AppColors {
 
 extension AppColorsExtension on BuildContext {
   Color get primaryColor => Theme.of(this).brightness == Brightness.dark
-      ? AppColors.primary
+      ? AppColors.darkPrimary
       : AppColors.primary;
 
-  Color get secondoryColor =>
-      Theme.of(this).brightness == Brightness.dark ? AppColors.accent : AppColors.accent;
+  Color get secondaryColor =>
+      Theme.of(this).brightness == Brightness.dark ? AppColors.darkSecondary : AppColors.lightSecondary;
 
   Color get backgroundColor => Theme.of(this).brightness == Brightness.dark
-      ? AppColors.screenBackground
-      : AppColors.screenBackground;
+      ? AppColors.darkBackground
+      : AppColors.lightBackground;
 
   Color get dialogBackgroundColor => Theme.of(this).brightness == Brightness.dark
       ? AppColors.dialogBackground
-      : AppColors.dialogBackground;
+      : AppColors.lightSurface;
 
   Color get surfaceColor => Theme.of(this).brightness == Brightness.dark
       ? AppColors.darkSurface
@@ -76,9 +76,7 @@ extension AppColorsExtension on BuildContext {
       ? AppColors.darkText
       : AppColors.lightText;
 
-  Color get textWhiteColor => Theme.of(this).brightness == Brightness.dark
-      ? AppColors.darkText
-      : AppColors.darkText;
+  Color get textWhiteColor => AppColors.lightOnPrimary;
 
   Color get textSecondaryColor => Theme.of(this).brightness == Brightness.dark
       ? AppColors.darkTextSecondary

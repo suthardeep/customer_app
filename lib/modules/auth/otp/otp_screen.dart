@@ -4,7 +4,6 @@ import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:aavak_egs/modules/auth/otp/otp_controller.dart';
 import 'package:aavak_egs/custom/custom_button.dart';
 import 'package:aavak_egs/custom/custom_text.dart';
-import 'package:aavak_egs/theme/app_colors.dart';
 
 class OtpScreen extends StatelessWidget {
   const OtpScreen({super.key});
@@ -48,12 +47,12 @@ class OtpScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   fieldHeight: 50,
                   fieldWidth: 50,
-                  activeFillColor: Colors.white,
-                  inactiveFillColor: Colors.white,
-                  selectedFillColor: Colors.white,
-                  activeColor: AppColors.primary,
-                  inactiveColor: Colors.grey,
-                  selectedColor: AppColors.primary,
+                  activeFillColor: Theme.of(context).cardColor,
+                  inactiveFillColor: Theme.of(context).cardColor,
+                  selectedFillColor: Theme.of(context).cardColor,
+                  activeColor: Theme.of(context).colorScheme.primary,
+                  inactiveColor: Theme.of(context).dividerColor,
+                  selectedColor: Theme.of(context).colorScheme.primary,
                 ),
                 enableActiveFill: true,
                 onCompleted: (value) {
