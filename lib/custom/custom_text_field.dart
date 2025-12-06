@@ -23,6 +23,7 @@ class CustomTextField extends StatefulWidget {
   final Color? borderColor;
   final double? borderRadius;
   final BoxDecoration? labelDecoration;
+  final String? hintText;
   const CustomTextField({
     super.key,
     required this.label,
@@ -45,6 +46,7 @@ class CustomTextField extends StatefulWidget {
     this.borderColor,
     this.borderRadius,
     this.labelDecoration,
+    this.hintText,
   });
 
   @override
@@ -101,6 +103,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
               fontFamily: widget.fontFamily,
             ),
           ),
+        ),
+        hintText: widget.hintText,
+        hintStyle: TextStyle(
+          color: resolvedTextColor.withOpacity(0.5),
+          fontSize: widget.fontSize ?? 16,
+          fontFamily: widget.fontFamily,
         ),
         prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
         suffixIcon: widget.suffixIcon,

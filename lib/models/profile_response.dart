@@ -6,12 +6,14 @@ class ProfileResponse {
   final String phone;
   final List<Platform> platforms;
   final List<Device> devices;
+  final String? hashToken;
 
   ProfileResponse({
     required this.id,
     required this.phone,
     required this.platforms,
     required this.devices,
+    this.hashToken,
   });
 
   factory ProfileResponse.fromJson(Map<String, dynamic> json) {
@@ -49,11 +51,16 @@ class ProfileResponse {
         }
       }
 
+      // Handle hashToken - may exist in profile response
+      final hashToken = (json['hashToken'] ?? '') as String;
+      final hashTokenValue = hashToken.isNotEmpty ? hashToken : null;
+
       return ProfileResponse(
         id: userId,
         phone: phone,
         platforms: platformsList,
         devices: devicesList,
+        hashToken: hashTokenValue,
       );
     } catch (e) {
       throw Exception('Failed to parse ProfileResponse: $e. JSON: $json');
@@ -66,6 +73,7 @@ class ProfileResponse {
       'phone': phone,
       'platforms': platforms.map((p) => p.toJson()).toList(),
       'devices': devices.map((d) => d.toJson()).toList(),
+      if (hashToken != null) 'hashToken': hashToken,
     };
   }
 }

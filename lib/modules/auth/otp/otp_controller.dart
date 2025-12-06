@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:aavak_egs/services/app1_api_service.dart';
 import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
+import 'package:aavak_egs/services/app_detector_service.dart';
 import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
@@ -21,6 +22,42 @@ class OtpController extends GetxController {
     final args = Get.arguments;
     if (args is String) {
       phoneNumber.value = args;
+    }
+  }
+
+  Future<void> resendOtp() async {
+    if (phoneNumber.value.isEmpty) {
+      SnackBarUtils.showApiFailed(
+        error: ApiError(title: 'Error', message: 'Phone number not found'),
+      );
+      return;
+    }
+
+    isLoading.value = true;
+
+    try {
+      final response = await App1ApiService.sendOtp(phoneNumber.value);
+
+      if (response.isSuccess) {
+        SnackBarUtils.showSimple(
+          title: 'Success',
+          message: 'OTP sent successfully',
+          color: AppColors.success,
+        );
+      } else {
+        SnackBarUtils.showApiFailed(
+          error: ApiError(
+            title: 'Error',
+            message: response.message ?? 'Failed to resend OTP',
+          ),
+        );
+      }
+    } catch (e) {
+      SnackBarUtils.showApiFailed(
+        error: ApiError(title: 'Error', message: 'Error: $e'),
+      );
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -51,13 +88,39 @@ class OtpController extends GetxController {
         // Refresh login status in AppUtils
         await AppUtils.refreshLoginStatus();
 
-        // Check if there's a pending login request from App 2
+        // Check if there's a pending login request from invest app
         final hasPendingRequest = await AuthService.hasPendingLoginRequest();
         if (hasPendingRequest) {
-          await _sendTokenToApp2(response.data!.hashToken);
+          // Clear the pending flag first
           await AuthService.setPendingLoginRequest(false);
+
+          // Refresh token before sending (as per documentation)
+          print('Refreshing token before sending hashToken to invest...');
+          final tokenRefreshed = await App1ApiService.refreshTokenIfNeeded();
+          if (!tokenRefreshed) {
+            print('⚠️ Failed to refresh token, using stored hashToken');
+          } else {
+            print('✅ Token refreshed successfully');
+          }
+
+          // Get hashToken (may have been updated by refresh)
+          final hashToken = await AuthService.getHashToken();
+
+          if (hashToken != null && hashToken.isNotEmpty) {
+            await _sendTokenToApp2(hashToken);
+            // Don't navigate - Invest will open (as per documentation)
+            return;
+          } else {
+            SnackBarUtils.showApiFailed(
+              error: ApiError(
+                title: 'Error',
+                message: 'No hash token available. Please login again.',
+              ),
+            );
+          }
         }
 
+        // Normal login flow - navigate to home screen
         Get.offAllNamed(RouterUtils.dashboard);
       } else {
         SnackBarUtils.showApiFailed(
@@ -75,26 +138,59 @@ class OtpController extends GetxController {
 
   Future<void> _sendTokenToApp2(String hashToken) async {
     try {
-      final success = await _deepLinkService.launchApp2({
-        'action': 'login_success',
+      // Check if Invest is installed
+      final isInvestInstalled = await AppDetectorService.isInvestInstalled();
+      if (!isInvestInstalled) {
+        SnackBarUtils.showApiFailed(
+          error: ApiError(title: 'Error', message: 'Aavak Invest is not installed'),
+        );
+        // Navigate to home if Invest is not installed
+        Get.offAllNamed(RouterUtils.dashboard);
+        return;
+      }
+
+      // Prepare data to send
+      final data = {
         'hashToken': hashToken,
-      });
+        'sourceApp': 'aavak-retail',
+        'targetApp': 'aavak-invest',
+        'from_app': 'egs',
+      };
+
+      // Use Universal Link for sending tokens (more reliable as per documentation)
+      final success = await _deepLinkService.launchInvest(data, useAppLink: true);
 
       if (success) {
         SnackBarUtils.showSimple(
           title: 'Success',
-          message: 'Login credentials shared with Aavak Finance',
+          message: 'Login credentials sent to Aavak Invest. Opening Aavak Invest...',
           color: AppColors.success,
         );
+        // Don't navigate - Invest will open (as per documentation)
+      } else {
+        // If failed to launch, navigate to home
+        SnackBarUtils.showApiFailed(
+          error: ApiError(title: 'Error', message: 'Failed to launch Invest app'),
+        );
+        Get.offAllNamed(RouterUtils.dashboard);
       }
     } catch (e) {
-      print('Error sending token to App 2: $e');
+      print('Error sending token to Invest: $e');
+      SnackBarUtils.showApiFailed(
+        error: ApiError(title: 'Error', message: 'Error: $e'),
+      );
+      // Navigate to home on error
+      Get.offAllNamed(RouterUtils.dashboard);
     }
   }
 
   @override
   void onClose() {
+    try {
+      otpController.dispose();
+    } catch (e) {
+      // Controller may already be disposed, ignore error
+    }
     super.onClose();
-    otpController.dispose();
   }
 }

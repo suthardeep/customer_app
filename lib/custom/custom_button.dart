@@ -18,29 +18,29 @@ class CustomRaisedButton extends StatelessWidget {
   Alignment? textAlignment;
   bool isFilled;
 
-  CustomRaisedButton(
-      {super.key,
-      this.child,
-      this.text,
-      this.width,
-      this.height,
-      this.border = 12.0,
-      this.marginDouble = 0.0,
-      this.bgBorderColor,
-      this.padding,
-      required this.onTap,
-      this.bgColor,
-      this.textAlignment,
-      this.textColor,
-      this.isFilled = true});
+  CustomRaisedButton({
+    super.key,
+    this.child,
+    this.text,
+    this.width,
+    this.height,
+    this.border = 12.0,
+    this.marginDouble = 0.0,
+    this.bgBorderColor,
+    this.padding,
+    required this.onTap,
+    this.bgColor,
+    this.textAlignment,
+    this.textColor,
+    this.isFilled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final Color resolvedBackgroundColor =
-        bgColor ?? (isFilled ? Colors.white.withAlphaOpacity(0.8) : Colors.transparent);
+        bgColor ?? (isFilled ? AppColors.brandPrimary : Colors.transparent);
     final Color? resolvedBorderColor = bgBorderColor ?? (isFilled ? null : Colors.white);
-    final Color resolvedTextColor =
-        textColor ?? (isFilled ? const Color(0xff1C1D22) : Colors.white);
+    final Color resolvedTextColor = textColor ?? (isFilled ? Colors.white : Colors.white);
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: marginDouble!),
@@ -66,7 +66,8 @@ class CustomRaisedButton extends StatelessWidget {
             ),
           ),
           padding: EdgeInsets.all(padding ?? 18),
-          child: child ??
+          child:
+              child ??
               CustomText(
                 text: text ?? "",
                 fontSize: 16,
@@ -78,4 +79,3 @@ class CustomRaisedButton extends StatelessWidget {
     );
   }
 }
-

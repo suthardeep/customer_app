@@ -252,10 +252,14 @@ class App1ApiService {
         );
 
         if (refreshResponse.data != null) {
+          // Get existing hashToken from storage (refresh token API doesn't return hashToken)
+          final existingHashToken = await AuthService.getHashToken();
+
           await AuthService.saveTokens(
             accessToken: refreshResponse.data!.accessToken,
             refreshToken: refreshResponse.data!.refreshToken,
-            hashToken: refreshResponse.data!.hashToken,
+            hashToken:
+                existingHashToken ?? '', // Keep existing hashToken or use empty string
           );
         }
 

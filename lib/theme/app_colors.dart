@@ -20,6 +20,9 @@ class AppColors {
   static const Color error = Color(0xFFD32F2F);
   static const Color info = Color(0xFF334790);
 
+  // Brand Colors
+  static const Color brandPrimary = Color(0xFF004660);
+
   // Light Theme Colors
   static const Color lightBackground = Color(0xFFFAFAFA);
   static const Color lightSurface = Color(0xFFFFFFFF);
@@ -53,8 +56,9 @@ extension AppColorsExtension on BuildContext {
       ? AppColors.darkPrimary
       : AppColors.primary;
 
-  Color get secondaryColor =>
-      Theme.of(this).brightness == Brightness.dark ? AppColors.darkSecondary : AppColors.lightSecondary;
+  Color get secondaryColor => Theme.of(this).brightness == Brightness.dark
+      ? AppColors.darkSecondary
+      : AppColors.lightSecondary;
 
   Color get backgroundColor => Theme.of(this).brightness == Brightness.dark
       ? AppColors.darkBackground
@@ -98,4 +102,3 @@ extension AppColorsExtension on BuildContext {
 extension ColorExtentesions on Color {
   Color withAlphaOpacity(double val) => withAlpha((255.0 * val).round());
 }
-

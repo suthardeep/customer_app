@@ -8,8 +8,7 @@ import 'package:aavak_egs/utils/app_route_observer.dart';
 import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/dilaog_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
-import 'package:aavak_egs/services/background_location_handler.dart';
-import 'package:aavak_egs/services/deep_link_service.dart';
+import 'package:aavak_egs/modules/splash/splash_screen.dart';
 import 'package:toastification/toastification.dart';
 
 void main() async {
@@ -17,11 +16,8 @@ void main() async {
 
   try {
     await AppUtils.initDependency();
-    await initializeBackgroundLocationTask();
 
-    // Initialize deep links
-    final deepLinkService = DeepLinkService();
-    deepLinkService.initDeepLinks();
+    // Don't initialize deep links here - let SplashScreen handle it
     WidgetsFlutterBinding.ensureInitialized().addPostFrameCallback((_) async {
       await AppTrackingTransparency.requestTrackingAuthorization();
     });
@@ -66,15 +62,24 @@ class MyApp extends StatelessWidget {
             navigatorKey: DialogUtils.navigatorKey,
             initialRoute: RouterUtils.initialRouter,
             getPages: RouterUtils.pages,
+            unknownRoute: GetPage(
+              name: RouterUtils.splash,
+              page: () => const SplashScreen(),
+            ),
+            enableLog: false,
+            logWriterCallback: null,
             scrollBehavior: const ScrollBehavior().copyWith(
               physics: const BouncingScrollPhysics(),
             ),
             navigatorObservers: [AppRouteObserver()],
             builder: (context, child) {
               // Add error boundary for better crash handling
+              if (child == null) {
+                return const SizedBox.shrink();
+              }
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1)),
-                child: child!,
+                child: child,
               );
             },
           ),

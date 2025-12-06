@@ -7,15 +7,13 @@ import 'package:aavak_egs/modules/auth/otp/otp_controller.dart';
 import 'package:aavak_egs/modules/auth/otp/otp_screen.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:aavak_egs/modules/home/home_screen.dart';
-import 'package:aavak_egs/utils/app_utils.dart';
+import 'package:aavak_egs/modules/splash/splash_screen.dart';
 
 class RouterUtils {
   RouterUtils._();
 
-  // Determine initial route based on login status
-  static bool get isLoggedIn => AppUtils.isLogin;
-  static String get initialRouter =>
-      isLoggedIn ? RouterUtils.dashboard : RouterUtils.login;
+  // Initial route is always splash screen
+  static String get initialRouter => RouterUtils.splash;
 
   /// Auth Routes
   static String get login => "/login";
@@ -32,6 +30,9 @@ class RouterUtils {
   // static String get settings => "/settings";
 
   static List<GetPage> get pages => [
+    // Splash Screen
+    GetPage(name: splash, page: () => const SplashScreen()),
+
     // Dashboard
     GetPage(
       name: dashboard,

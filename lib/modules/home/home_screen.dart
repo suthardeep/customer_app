@@ -17,7 +17,7 @@ class HomeScreen extends StatelessWidget {
         title: const CustomText(text: 'Home'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout, color: Colors.black),
             onPressed: controller.logout,
           ),
         ],
@@ -32,11 +32,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     // Logo
                     Center(
-                      child: Image.asset(
-                        AssetConst.appLogo,
-                        height: 100,
-                        width: 100,
-                      ),
+                      child: Image.asset(AssetConst.appLogo, height: 100, width: 100),
                     ),
                     const SizedBox(height: 40),
 
@@ -47,10 +43,7 @@ class HomeScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                     const SizedBox(height: 8),
-                    CustomText(
-                      text: controller.phoneNumber.value,
-                      fontSize: 18,
-                    ),
+                    CustomText(text: controller.phoneNumber.value, fontSize: 18),
                     const SizedBox(height: 24),
 
                     // Profile Info
@@ -61,10 +54,7 @@ class HomeScreen extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                       const SizedBox(height: 8),
-                      CustomText(
-                        text: controller.profile.value!.id,
-                        fontSize: 18,
-                      ),
+                      CustomText(text: controller.profile.value!.id, fontSize: 18),
                       const SizedBox(height: 24),
 
                       // Platforms
@@ -87,12 +77,35 @@ class HomeScreen extends StatelessWidget {
 
                     const SizedBox(height: 40),
 
+                    const SizedBox(height: 24),
+
+                    // Send Data to Invest Button
+                    CustomRaisedButton(
+                      text: 'Send Data to Invest',
+                      onTap: controller.sendDataToInvest,
+                      isFilled: true,
+                    ),
+
+                    const SizedBox(height: 24),
+
                     // Refresh Button
                     CustomRaisedButton(
                       text: 'Refresh Profile',
                       onTap: controller.loadProfile,
                       isFilled: true,
                     ),
+
+                    // Response from Invest
+                    if (controller.responseFromInvest.value.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      const CustomText(
+                        text: 'Response from Invest',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(height: 8),
+                      CustomText(text: controller.responseFromInvest.value, fontSize: 14),
+                    ],
                   ],
                 ),
               ),
@@ -100,4 +113,3 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
-

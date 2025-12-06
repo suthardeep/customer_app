@@ -3,7 +3,7 @@ import 'package:aavak_egs/services/storage_service/storage.dart';
 class AuthService {
   static const String _isLoggedInKey = 'is_logged_in';
   static const String _phoneNumberKey = 'phone_number';
-  static const String _pendingLoginRequestKey = 'pending_login_request_from_app2';
+  static const String _pendingLoginRequestKey = 'pending_login_request_from_invest';
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
   static const String _hashTokenKey = 'hash_token';
@@ -62,12 +62,12 @@ class AuthService {
     return await Storage.instance.read(key: _phoneNumberKey);
   }
 
-  // Set pending login request from App 2
+  // Set pending login request from Invest app
   static Future<void> setPendingLoginRequest(bool pending) async {
     await Storage.instance.write(key: _pendingLoginRequestKey, value: pending.toString());
   }
 
-  // Check if there's a pending login request from App 2
+  // Check if there's a pending login request from Invest app
   static Future<bool> hasPendingLoginRequest() async {
     final value = await Storage.instance.read(key: _pendingLoginRequestKey);
     return value == 'true';
