@@ -29,6 +29,10 @@ class LoginController extends GetxController {
     };
   }
 
+  void navigateToSignUp() {
+    Get.toNamed(RouterUtils.signup);
+  }
+
   Future<void> sendOtp() async {
     if (phoneController.text.isEmpty) {
       SnackBarUtils.showApiFailed(

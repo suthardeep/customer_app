@@ -1,4 +1,6 @@
+import 'package:aavak_egs/utils/extension.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/auth/login/login_controller.dart';
 import 'package:aavak_egs/custom/custom_button.dart';
@@ -16,152 +18,171 @@ class LoginScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(height: 40),
-                // Logo
-                Image.asset(AssetConst.appLogo, height: 80, width: 80),
-                const SizedBox(height: 16),
-
-                // AAVAK Brand Name
-                const CustomText(
-                  text: 'AAVAK',
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Top hero image similar to design screenshot
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
+              ),
+              child: Image.asset(
+                AssetConst.onboardingBg,
+                height: Get.height * 0.44,
+                width: double.infinity,
+                alignment: Alignment(0, -0.6),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: Get.height * 0.4,
+                  color: const Color(0xFFF0F0F0),
+                  child: const Icon(Icons.image, size: 64, color: Colors.grey),
                 ),
-                const SizedBox(height: 8),
+              ),
+            ),
 
-                // Tagline
-                const CustomText(
-                  text: 'Earn. Grow. Secure',
-                  fontSize: 14,
-                  color: Color(0xFF757575),
-                ),
-                const SizedBox(height: 40),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  24.g,
+                  // Logo placed below hero image
+                  SvgPicture.asset(
+                    AssetConst.onlyLogoColorSvg,
+                    height: 45,
+                    placeholderBuilder: (context) => const SizedBox(height: 45),
+                  ),
+                  10.g,
+                  SvgPicture.asset(
+                    AssetConst.onlyLogoTextSvg,
+                    height: 32,
+                    width: 150,
+                    placeholderBuilder: (context) =>
+                        const SizedBox(height: 32, width: 150),
+                  ),
+                  24.g,
+                  // Sign in heading
+                  const CustomText(
+                    text: 'Sign in to your account',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xff008CBF),
+                  ),
+                  24.g,
 
-                // Sign in heading
-                const CustomText(
-                  text: 'Sign in to your account',
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.brandPrimary,
-                ),
-                const SizedBox(height: 32),
-
-                // Phone Input
-                CustomTextField(
-                  label: 'Mobile Number',
-                  textEditingController: controller.phoneController,
-                  keyboardType: TextInputType.phone,
-                  isFilled: false,
-                  textColor: Colors.black,
-                  hintText: 'Enter your Mobile',
-                ),
-                const SizedBox(height: 24),
-
-                // Terms Checkbox
-                Obx(
-                  () => Row(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Checkbox(
-                        value: controller.isTermsAccepted.value,
-                        onChanged: (value) {
-                          controller.isTermsAccepted.value = value ?? false;
-                        },
-                        activeColor: AppColors.brandPrimary,
+                      CustomText(
+                        text: 'Mobile Number',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xff575757),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 12.0),
+                      // Phone Input
+                      CustomTextField(
+                        label: null,
+                        textEditingController: controller.phoneController,
+                        keyboardType: TextInputType.phone,
+                        isFilled: false,
+                        borderColor: Colors.grey,
+                        textColor: Colors.black,
+                        hintText: 'Enter your Mobile number',
+                      ),
+                    ],
+                  ),
+                  18.g,
+
+                  // Terms Checkbox
+                  Obx(
+                    () => Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Checkbox(
+                          value: controller.isTermsAccepted.value,
+                          onChanged: (value) {
+                            controller.isTermsAccepted.value = value ?? false;
+                          },
+                          activeColor: AppColors.brandPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6.0),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        Expanded(
                           child: RichText(
+                            textAlign: TextAlign.start,
                             text: TextSpan(
-                              style: const TextStyle(fontSize: 14, color: Colors.black87),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF757575),
+                                fontWeight: FontWeight.w600,
+                              ),
                               children: [
                                 const TextSpan(text: "I've read and agreed to "),
-                                WidgetSpan(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      // Handle User Agreement tap
-                                    },
-                                    child: const Text(
-                                      'User Agreement',
-                                      style: TextStyle(
-                                        color: AppColors.brandPrimary,
-                                        decoration: TextDecoration.underline,
-                                      ),
-                                    ),
+                                const TextSpan(
+                                  text: "User Agreement",
+                                  style: TextStyle(
+                                    color: AppColors.brandPrimary,
+                                    fontSize: 12,
                                   ),
                                 ),
                                 const TextSpan(text: ' and '),
-                                WidgetSpan(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      // Handle Privacy Policy tap
-                                    },
-                                    child: const Text(
-                                      'Privacy Policy',
-                                      style: TextStyle(
-                                        color: AppColors.brandPrimary,
-                                        decoration: TextDecoration.underline,
-                                      ),
-                                    ),
+                                const TextSpan(
+                                  text: "Privacy Policy.",
+                                  style: TextStyle(
+                                    color: AppColors.brandPrimary,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  18.g,
+
+                  // Login Button
+                  Obx(
+                    () => CustomRaisedButton(
+                      text: controller.isLoading.value ? 'Sending...' : 'Login',
+                      onTap: controller.isLoading.value ? () {} : controller.sendOtp,
+                      width: double.infinity,
+                      bgColor: AppColors.brandPrimary,
+                      textColor: Colors.white,
+                      border: 10,
+                    ),
+                  ),
+                  18.g,
+
+                  // Create Account Link
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const CustomText(
+                        text: "Don't have an account? ",
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
+                      GestureDetector(
+                        onTap: controller.navigateToSignUp,
+                        child: const CustomText(
+                          text: 'Create Account',
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.brandPrimary,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 24),
-
-                // Login Button
-                Obx(
-                  () => SizedBox(
-                    width: double.infinity,
-                    child: CustomRaisedButton(
-                      text: controller.isLoading.value ? 'Sending...' : 'Login',
-                      onTap: controller.isLoading.value ? () {} : controller.sendOtp,
-                      isFilled: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Create Account Link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const CustomText(
-                      text: "Don't have an account? ",
-                      fontSize: 14,
-                      color: Colors.black87,
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        // Handle Create Account navigation
-                      },
-                      child: const CustomText(
-                        text: 'Create Account',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brandPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

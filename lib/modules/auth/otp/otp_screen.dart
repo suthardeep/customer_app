@@ -1,4 +1,6 @@
+import 'package:aavak_egs/utils/extension.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:aavak_egs/modules/auth/otp/otp_controller.dart';
@@ -23,55 +25,49 @@ class OtpScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
+      body: SingleChildScrollView(
+        child: SizedBox(
+          height: Get.height,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 40),
+                120.g,
                 // Logo
-                Image.asset(AssetConst.appLogo, height: 80, width: 80),
-                const SizedBox(height: 16),
-
-                // AAVAK Brand Name
-                const CustomText(
-                  text: 'AAVAK',
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                SvgPicture.asset(
+                  AssetConst.onlyLogoColorSvg,
+                  height: 45,
+                  placeholderBuilder: (context) => const SizedBox(height: 45),
                 ),
-                const SizedBox(height: 8),
-
-                // Tagline
-                const CustomText(
-                  text: 'Earn. Grow. Secure',
-                  fontSize: 14,
-                  color: Color(0xFF757575),
+                10.g,
+                SvgPicture.asset(
+                  AssetConst.onlyLogoTextSvg,
+                  height: 32,
+                  width: 150,
+                  placeholderBuilder: (context) => const SizedBox(height: 32, width: 150),
                 ),
-                const SizedBox(height: 40),
-
+                24.g,
                 // Verify OTP heading
                 const CustomText(
                   text: 'Verify OTP',
-                  fontSize: 24,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.brandPrimary,
+                  color: Color(0xff008CBF),
                 ),
-                const SizedBox(height: 24),
+                24.g,
 
                 // Instruction text
                 Obx(
                   () => CustomText(
                     text:
-                        "We've sent you a 6-digit verification code to your mobile number${_maskPhoneNumber(controller.phoneNumber.value)}",
+                        "We've sent you a 6-digit verification code to your\nmobile number ${_maskPhoneNumber(controller.phoneNumber.value)}",
                     fontSize: 14,
                     color: Colors.black87,
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const SizedBox(height: 40),
+                24.g,
 
                 // OTP Input
                 PinCodeTextField(
@@ -96,22 +92,21 @@ class OtpScreen extends StatelessWidget {
                     controller.verifyOtp();
                   },
                 ),
-                const SizedBox(height: 32),
+                24.g,
+                Expanded(child: SizedBox()),
 
                 // Verify Account Button
                 Obx(
-                  () => SizedBox(
+                  () => CustomRaisedButton(
+                    text: controller.isLoading.value ? 'Verifying...' : 'Verify Account',
+                    onTap: controller.isLoading.value ? () {} : controller.verifyOtp,
                     width: double.infinity,
-                    child: CustomRaisedButton(
-                      text: controller.isLoading.value
-                          ? 'Verifying...'
-                          : 'Verify Account',
-                      onTap: controller.isLoading.value ? () {} : controller.verifyOtp,
-                      isFilled: true,
-                    ),
+                    bgColor: AppColors.brandPrimary,
+                    textColor: Colors.white,
+                    border: 10,
                   ),
                 ),
-                const SizedBox(height: 16),
+                18.g,
 
                 // Resend OTP Link
                 Obx(
@@ -120,16 +115,18 @@ class OtpScreen extends StatelessWidget {
                     child: const CustomText(
                       text: 'Resend OTP',
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.bold,
                       color: AppColors.brandPrimary,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ),
+                20.g,
               ],
             ),
           ),
         ),
       ),
-    );
+    ); // end Scaffold
   }
 }

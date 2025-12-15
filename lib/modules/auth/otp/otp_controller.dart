@@ -13,6 +13,8 @@ import 'package:aavak_egs/theme/app_colors.dart';
 class OtpController extends GetxController {
   final otpController = TextEditingController();
   final phoneNumber = ''.obs;
+  final userName = ''.obs;
+  final isSignup = false.obs;
   final isLoading = false.obs;
   final DeepLinkService _deepLinkService = DeepLinkService();
 
@@ -22,6 +24,10 @@ class OtpController extends GetxController {
     final args = Get.arguments;
     if (args is String) {
       phoneNumber.value = args;
+    } else if (args is Map) {
+      phoneNumber.value = args['phone'] ?? '';
+      userName.value = args['name'] ?? '';
+      isSignup.value = args['isSignup'] ?? false;
     }
   }
 

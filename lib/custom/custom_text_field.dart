@@ -92,18 +92,20 @@ class _CustomTextFieldState extends State<CustomTextField> {
         fontFamily: widget.fontFamily,
       ),
       decoration: InputDecoration(
-        label: Container(
-          decoration: widget.labelDecoration,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-          child: Text(
-            widget.label ?? "",
-            style: TextStyle(
-              color: resolvedTextColor,
-              fontSize: widget.fontSize ?? 16,
-              fontFamily: widget.fontFamily,
-            ),
-          ),
-        ),
+        label: widget.label == null
+            ? null
+            : Container(
+                decoration: widget.labelDecoration,
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                child: Text(
+                  widget.label ?? "",
+                  style: TextStyle(
+                    color: resolvedTextColor,
+                    fontSize: widget.fontSize ?? 16,
+                    fontFamily: widget.fontFamily,
+                  ),
+                ),
+              ),
         hintText: widget.hintText,
         hintStyle: TextStyle(
           color: resolvedTextColor.withOpacity(0.5),
