@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/services/auth_service.dart';
-import 'package:aavak_egs/services/app1_api_service.dart';
+import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/services/data_processing_service.dart';
 import 'package:aavak_egs/utils/app_utils.dart';
@@ -58,7 +58,7 @@ class HomeController extends GetxController {
     isLoading.value = true;
 
     try {
-      final response = await App1ApiService.getProfile(accessToken);
+      final response = await AavakEgsApiService.getProfile(accessToken);
 
       if (response.isSuccess && response.data != null) {
         profile.value = response.data;
@@ -88,11 +88,11 @@ class HomeController extends GetxController {
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('Cancel'),
+            child: const Text('Cancel', style: TextStyle(color: Colors.black)),
           ),
           TextButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('Logout'),
+            child: const Text('Logout', style: TextStyle(color: Colors.black)),
           ),
         ],
       ),

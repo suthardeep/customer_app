@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:aavak_egs/services/app1_api_service.dart';
+import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
@@ -54,7 +54,7 @@ class LoginController extends GetxController {
     isLoading.value = true;
 
     try {
-      final response = await App1ApiService.sendOtp(phoneController.text);
+      final response = await AavakEgsApiService.sendOtp(phoneController.text);
 
       if (response.isSuccess) {
         Get.toNamed(RouterUtils.otp, arguments: phoneController.text);

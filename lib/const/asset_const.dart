@@ -12,4 +12,10 @@ class AssetConst {
   // static const accountIcon = "${_svgs}account_svg.svg";
   static const onlyLogoColorSvg = "${_svgs}only_logo.svg";
   static const onlyLogoTextSvg = "${_svgs}logo_text.svg";
+  static const fintechLogo = "${_svgs}fintech_logo.svg";
+  static const protectLogo = "${_svgs}protect_logo.svg";
+  static const cartIcon = "${_svgs}cart_icon.svg";
+  static const compassIcon = "${_svgs}compass_icon.svg";
+  static const menuIcon = "${_svgs}menu_icon.svg";
+  static const homeIcon = "${_svgs}home_icon.svg";
 }

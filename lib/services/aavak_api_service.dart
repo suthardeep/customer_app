@@ -11,7 +11,7 @@ import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/api/api_const.dart';
 import 'package:aavak_egs/utils/logs_utils.dart';
 
-class App1ApiService {
+class AavakEgsApiService {
   // Use the base URL from ApiConst or override it
   static String get baseUrl => ApiConst.baseUrl;
 

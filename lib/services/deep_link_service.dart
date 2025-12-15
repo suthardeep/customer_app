@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import 'package:aavak_egs/services/auth_service.dart';
-import 'package:aavak_egs/services/app1_api_service.dart';
+import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/app_detector_service.dart';
 import 'package:aavak_egs/services/data_processing_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
@@ -184,7 +184,7 @@ class DeepLinkService {
 
         // Refresh token - this updates access and refresh tokens
         print('DeepLinkService: Refreshing token...');
-        final refreshSuccess = await App1ApiService.refreshTokenIfNeeded();
+        final refreshSuccess = await AavakEgsApiService.refreshTokenIfNeeded();
         if (!refreshSuccess) {
           print('DeepLinkService: Failed to refresh token, redirecting to login');
           await AuthService.setPendingLoginRequest(true);
@@ -202,7 +202,7 @@ class DeepLinkService {
         }
 
         print('DeepLinkService: Getting hashToken from profile API...');
-        final profileResponse = await App1ApiService.getProfile(accessToken);
+        final profileResponse = await AavakEgsApiService.getProfile(accessToken);
         String? hashToken;
 
         if (profileResponse.isSuccess && profileResponse.data != null) {

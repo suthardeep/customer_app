@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:aavak_egs/services/app1_api_service.dart';
+import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/services/app_detector_service.dart';
@@ -42,7 +42,7 @@ class OtpController extends GetxController {
     isLoading.value = true;
 
     try {
-      final response = await App1ApiService.sendOtp(phoneNumber.value);
+      final response = await AavakEgsApiService.sendOtp(phoneNumber.value);
 
       if (response.isSuccess) {
         SnackBarUtils.showSimple(
@@ -78,7 +78,7 @@ class OtpController extends GetxController {
     isLoading.value = true;
 
     try {
-      final response = await App1ApiService.verifyOtp(
+      final response = await AavakEgsApiService.verifyOtp(
         phone: phoneNumber.value,
         otp: otpController.text,
       );
@@ -102,7 +102,7 @@ class OtpController extends GetxController {
 
           // Refresh token before sending (as per documentation)
           print('Refreshing token before sending hashToken to invest...');
-          final tokenRefreshed = await App1ApiService.refreshTokenIfNeeded();
+          final tokenRefreshed = await AavakEgsApiService.refreshTokenIfNeeded();
           if (!tokenRefreshed) {
             print('⚠️ Failed to refresh token, using stored hashToken');
           } else {

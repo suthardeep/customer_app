@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:aavak_egs/services/app1_api_service.dart';
+import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
@@ -40,7 +40,7 @@ class SignupController extends GetxController {
 
     try {
       // Call API to create account and send OTP
-      final response = await App1ApiService.sendOtp(phoneController.text);
+      final response = await AavakEgsApiService.sendOtp(phoneController.text);
 
       if (response.isSuccess) {
         // Navigate to OTP screen with phone number and name
