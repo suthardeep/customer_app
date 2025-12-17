@@ -92,15 +92,16 @@ class AppTheme {
       // App Bar Theme
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.lightOnPrimary,
+        foregroundColor: AppColors.black,
         elevation: 0,
         centerTitle: true,
-        systemOverlayStyle:
-            Platform.isIOS ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+        systemOverlayStyle: Platform.isIOS
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
         titleTextStyle: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.lightOnPrimary,
+          color: AppColors.black,
           fontFamily: fontFamily,
         ),
       ),
@@ -153,10 +154,14 @@ class AppTheme {
           borderSide: BorderSide(color: AppColors.error),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        labelStyle:
-            const TextStyle(color: AppColors.lightTextSecondary, fontFamily: fontFamily),
-        hintStyle:
-            const TextStyle(color: AppColors.lightTextSecondary, fontFamily: fontFamily),
+        labelStyle: const TextStyle(
+          color: AppColors.lightTextSecondary,
+          fontFamily: fontFamily,
+        ),
+        hintStyle: const TextStyle(
+          color: AppColors.lightTextSecondary,
+          fontFamily: fontFamily,
+        ),
       ),
 
       // Icon Theme
@@ -191,8 +196,9 @@ class AppTheme {
         foregroundColor: AppColors.darkText,
         elevation: 0,
         centerTitle: true,
-        systemOverlayStyle:
-            Platform.isIOS ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.light,
+        systemOverlayStyle: Platform.isIOS
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.light,
         titleTextStyle: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w600,
@@ -258,4 +264,3 @@ class AppTheme {
     );
   }
 }
-

@@ -45,7 +45,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
         preferredSize: Size.fromHeight(1),
         child: Container(
           decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xff303030), width: 1)),
+            border: Border(bottom: BorderSide(color: AppColors.darkDivider, width: 1)),
           ),
         ),
       ),
@@ -55,4 +55,3 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => Size(double.infinity, kToolbarHeight);
 }
-

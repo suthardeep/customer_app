@@ -12,6 +12,7 @@ class Product {
   final int earnPoints;
   final bool isLimitedEdition;
   final RxBool isFavorite;
+  final RxBool isSelected = false.obs;
   final RxInt quantity;
 
   Product({

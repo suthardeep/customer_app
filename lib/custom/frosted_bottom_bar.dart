@@ -36,9 +36,9 @@ class FrostedBottomBar extends StatelessWidget {
     required this.items,
     required this.currentIndex,
     required this.onTap,
-    this.activeColor = const Color(0xFF003D54),
+    this.activeColor = AppColors.brandPrimary,
     this.inactiveColor = const Color(0xFF8E8E93),
-    this.backgroundColor = const Color(0xFFFFFFFF),
+    this.backgroundColor = AppColors.lightSurface,
     this.height,
     this.margin = const EdgeInsets.fromLTRB(12, 0, 12, 12),
     this.borderRadius = 32,
@@ -65,7 +65,7 @@ class FrostedBottomBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: backgroundColor.withAlphaOpacity(0.8),
                   borderRadius: BorderRadius.circular(borderRadius),
-                  border: Border.all(color: Color(0xffF1F1F1), width: 1),
+                  border: Border.all(color: AppColors.borderF1, width: 1),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withAlphaOpacity(0.03),
@@ -183,7 +183,7 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xFFFF3B30),
+        color: AppColors.bottomBarDanger,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Colors.white, width: 1.5),
       ),

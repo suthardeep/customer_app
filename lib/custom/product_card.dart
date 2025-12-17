@@ -2,6 +2,7 @@ import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:get/get.dart';
 
 class ProductCard extends StatelessWidget {
@@ -38,10 +39,12 @@ class ProductCard extends StatelessWidget {
   Widget _buildImageArea(BuildContext context) {
     final placeholder = Container(
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.vertical(top: Radius.circular(borderRadius)),
       ),
-      child: Center(child: Icon(Icons.image, color: Colors.grey.shade300, size: 48)),
+      child: Center(
+        child: Icon(Icons.image, color: AppColors.lightTextSecondary, size: 48),
+      ),
     );
 
     final imageViewer = CachedNetworkImage(
@@ -59,7 +62,7 @@ class ProductCard extends StatelessWidget {
             child: Container(
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
-                border: Border.all(color: Color(0xffC6C6C6)),
+                border: Border.all(color: AppColors.greyC6),
                 borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
               ),
               child: ClipRRect(
@@ -77,7 +80,9 @@ class ProductCard extends StatelessWidget {
                 child: Icon(
                   product.isFavorite.value ? Icons.favorite : Icons.favorite_border,
                   size: 25,
-                  color: product.isFavorite.value ? Color(0xFF0083B3) : Color(0xffC6C6C6),
+                  color: product.isFavorite.value
+                      ? AppColors.favoriteBlue
+                      : AppColors.greyC6,
                 ),
               ),
             ),
@@ -108,7 +113,7 @@ class ProductCard extends StatelessWidget {
                     )
                   : Container(
                       decoration: BoxDecoration(
-                        color: Color(0xFF0083B3),
+                        color: AppColors.favoriteBlue,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
@@ -206,7 +211,7 @@ class ProductCard extends StatelessWidget {
             Text(
               '${product.discountPercent}% OFF',
               style: const TextStyle(
-                color: Color(0xff004F6C),
+                color: AppColors.deepTeal,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
@@ -217,7 +222,7 @@ class ProductCard extends StatelessWidget {
             Text(
               'Limited Edition',
               style: const TextStyle(
-                color: Color(0xffFF2D55),
+                color: AppColors.dangerPink,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
@@ -237,8 +242,8 @@ class ProductCard extends StatelessWidget {
                 '₹${product.mrp.toStringAsFixed(0)}',
                 style: TextStyle(
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: Colors.grey.shade500,
-                  color: Colors.grey.shade500,
+                  decorationColor: AppColors.lightTextSecondary,
+                  color: AppColors.lightTextSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -247,7 +252,7 @@ class ProductCard extends StatelessWidget {
                 Text(
                   '${product.discountPercent}% OFF',
                   style: const TextStyle(
-                    color: Color(0xff004F6C),
+                    color: AppColors.deepTeal,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),

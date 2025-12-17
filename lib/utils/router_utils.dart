@@ -1,3 +1,4 @@
+import 'package:aavak_egs/modules/category/category_detail_controller.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:get/get.dart';
 
@@ -14,6 +15,8 @@ import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
 import 'package:aavak_egs/modules/dashboard/dashboard_screen.dart';
 import 'package:aavak_egs/modules/splash/splash_controller.dart';
 import 'package:aavak_egs/modules/splash/splash_screen.dart';
+
+import 'package:aavak_egs/modules/category/category_detail_screen.dart';
 
 class RouterUtils {
   RouterUtils._();
@@ -33,9 +36,8 @@ class RouterUtils {
   /// Dashboard Routes
   static String get dashboard => "/dashboard";
 
-  // Add your custom routes here
-  // static String get profile => "/profile";
-  // static String get settings => "/settings";
+  // Category Detail Route
+  static String get categoryDetail => "/category_detail";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -80,6 +82,13 @@ class RouterUtils {
       binding: BindingsBuilder(() => Get.lazyPut(() => OtpController())),
     ),
 
+    // Category Detail Screen
+    GetPage(
+      name: categoryDetail,
+      page: () => const CategoryDetailScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => CategoryDetailController())),
+      // Controller is injected in the screen using Get.put with arguments
+    ),
     // Add more routes as needed
     // GetPage(
     //   name: profile,

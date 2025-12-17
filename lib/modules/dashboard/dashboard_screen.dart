@@ -7,6 +7,7 @@ import 'package:aavak_egs/custom/custom_text.dart';
 import 'package:aavak_egs/custom/frosted_bottom_bar.dart';
 import 'package:aavak_egs/modules/home/home_screen.dart';
 import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 
 class DashboardScreen extends GetView<DashboardController> {
   const DashboardScreen({super.key});
@@ -61,7 +62,7 @@ class DashboardScreen extends GetView<DashboardController> {
           FloatingActionButton(
             heroTag: null,
             onPressed: null,
-            foregroundColor: const Color(0xff00AFEF),
+            foregroundColor: AppColors.accentBorder,
             backgroundColor: Colors.black,
             shape: const CircleBorder(),
             child: Column(
@@ -72,7 +73,7 @@ class DashboardScreen extends GetView<DashboardController> {
                 const SizedBox(height: 4),
                 const Text(
                   'EGS',
-                  style: TextStyle(fontSize: 10, color: Color(0xff00AFEF)),
+                  style: TextStyle(fontSize: 10, color: AppColors.accentBorder),
                 ),
               ],
             ),

@@ -5,30 +5,43 @@ class AppColors {
   static Color get screenBackground => const Color(0xFF141414);
   static Color get dialogBackground => const Color(0xFF212121);
   static Color get primary => const Color(0xFFFFFFFF);
-  static const Color secondaryBlue = Color(0xFF5C6BC0);
-  static const Color darkBlue = Color(0xFF1A237E);
-  static const Color lightBlue = Color(0xFF7986CB);
+
+  static const Color black = Color(0xFF000000);
 
   // Accent Colors
   static const Color accent = Color(0xFFCCBF2A);
-  static const Color accentVariant = Color(0xFFFF8A50);
-  static const Color accentDark = Color(0xFFE65100);
 
   // Status Colors
   static const Color success = Color(0xFF2E7D32);
-  static const Color warning = Color(0xFFF57C00);
+
   static const Color error = Color(0xFFD32F2F);
   static const Color info = Color(0xFF334790);
 
   // Brand Colors
   static const Color brandPrimary = Color(0xFF004660);
 
+  // Extended / UI specific colors
+  static const Color cyanLight = Color(0xFFB0E6FA);
+  static const Color cyanLighter= Color(0xFFE6F7FD);
+  static const Color accentBorder = Color(0xFF00AFEF);
+  static const Color accentBorder1 = Color(0xFF009ED7);
+  static const Color featuredBackground = Color(0xFFF3E5F5);
+  static const Color favoriteBlue = Color(0xFF0083B3);
+  static const Color deepTeal = Color(0xFF004F6C);
+  static const Color dangerPink = Color(0xFFFF2D55);
+  static const Color greyC6 = Color(0xFFC6C6C6);
+  static const Color leftRailBackground = Color(0xFFF7F3FF);
+  static const Color chipSelected = Color(0xFFE6F2FF);
+  static const Color bottomBarDanger = Color(0xFFFF3B30);
+  static const Color borderF1 = Color(0xFFF1F1F1);
+  static const Color borderEE = Color(0xFFEEEEEE);
+
   // Light Theme Colors
   static const Color lightBackground = Color(0xFFFAFAFA);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightCardBackground = Color(0xFFFFFFFF);
   static const Color lightOnPrimary = Color(0xFFFFFFFF);
-  static const Color lightSecondary = secondaryBlue;
+  static const Color lightSecondary = Color(0xFF5C6BC0);
   static const Color lightOnSecondary = Color(0xFFFFFFFF);
   static const Color lightText = Color(0xFF212121);
   static const Color lightTextSecondary = Color(0xFF757575);
@@ -40,7 +53,7 @@ class AppColors {
   static const Color darkBackground = Color(0xFF121212);
   static const Color darkSurface = Color(0xFF1E1E1E);
   static const Color darkCardBackground = Color(0xFF2D2D2D);
-  static const Color darkPrimary = lightBlue;
+  static const Color darkPrimary = Color(0xFF7986CB);
   static const Color darkOnPrimary = Color(0xFF000000);
   static const Color darkSecondary = accent;
   static const Color darkOnSecondary = Color(0xFF000000);

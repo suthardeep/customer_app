@@ -1,10 +1,12 @@
 import 'package:aavak_egs/custom/category_card.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/custom/custom_text_field.dart';
 import 'package:aavak_egs/custom/product_card.dart';
 import 'package:aavak_egs/data/mock_categories.dart';
 import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:aavak_egs/utils/extension.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -206,14 +208,16 @@ class HomeScreen extends GetView<HomeController> {
         itemBuilder: (context, index) {
           final category = mockCategories[index];
 
-          return Obx(
-            () => CategoryCard(
-              title: category.name,
-              imageUrl: category.imageUrl,
-              icon: category.icon,
-              isSelected: controller.selectedCategoryIndex.value == index,
-              onTap: () => controller.selectCategory(index),
-            ),
+          return CategoryCard(
+            title: category.name,
+            imageUrl: category.imageUrl,
+            icon: category.icon,
+            onTap: () {
+              Get.toNamed(
+                RouterUtils.categoryDetail,
+                arguments: {'categories': mockCategories, 'index': index},
+              );
+            },
           );
         },
       ),
@@ -314,7 +318,7 @@ class HomeScreen extends GetView<HomeController> {
 
   Widget _buildFeaturedProductSection() {
     return Container(
-      color: const Color(0xFFF3E5F5),
+      color: AppColors.featuredBackground,
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
