@@ -15,6 +15,7 @@ class HomeController extends GetxController {
   final profile = Rxn<ProfileResponse>();
   final isLoading = false.obs;
   final responseFromInvest = ''.obs;
+  final selectedCategoryIndex = 0.obs;
   final DeepLinkService _deepLinkService = DeepLinkService();
 
   @override
@@ -22,6 +23,10 @@ class HomeController extends GetxController {
     super.onInit();
     _initDeepLinks();
     _loadUserData();
+  }
+
+  void selectCategory(int index) {
+    selectedCategoryIndex.value = index;
   }
 
   void _initDeepLinks() {

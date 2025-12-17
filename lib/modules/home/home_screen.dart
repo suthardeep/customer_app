@@ -1,283 +1,355 @@
-import 'package:aavak_egs/theme/app_colors.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:get/get.dart';
+import 'package:aavak_egs/custom/category_card.dart';
+import 'package:aavak_egs/custom/custom_text_field.dart';
+import 'package:aavak_egs/custom/product_card.dart';
+import 'package:aavak_egs/data/mock_categories.dart';
+import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
-import 'package:aavak_egs/custom/custom_button.dart';
-import 'package:aavak_egs/custom/custom_text.dart';
-import 'package:aavak_egs/const/asset_const.dart';
-import 'package:aavak_egs/custom/frosted_bottom_bar.dart';
+import 'package:aavak_egs/utils/extension.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  final controller = Get.put(HomeController());
-  int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const CustomText(text: 'Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: controller.logout,
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 16),
+              _buildSearchBar(),
+              const SizedBox(height: 16),
+              _buildHeroBanner(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Explore Categories'),
+              const SizedBox(height: 12),
+              _buildCategoriesGrid(),
+              const SizedBox(height: 24),
+              _buildFlashSaleSection(),
+              const SizedBox(height: 24),
+              _buildHeaderWithAction('Featured Campaigns'),
+              const SizedBox(height: 12),
+              _buildFeaturedCampaignsList(),
+              const SizedBox(height: 24),
+              _buildSectionTitle(
+                'Trending Products',
+                icon: Icons.whatshot,
+                iconColor: Colors.orange,
+              ),
+              const SizedBox(height: 12),
+              _buildTrendingProductsGrid(),
+              const SizedBox(height: 24),
+              _buildFeaturedProductSection(),
+            ],
           ),
-        ],
+        ),
       ),
+    );
+  }
 
-      // place the ExpandableFab as the Scaffold's floatingActionButton
-      floatingActionButtonLocation: ExpandableFab.location,
-      floatingActionButton: ExpandableFab(
-        type: ExpandableFabType.up,
-        elevation: 0,
-        childrenAnimation: ExpandableFabAnimation.none,
-        distance: 70,
-        overlayStyle: ExpandableFabOverlayStyle(
-          color: Colors.black.withAlphaOpacity(0.3),
-        ),
-        openButtonBuilder: RotateFloatingActionButtonBuilder(
-          child: SvgPicture.asset(
-            AssetConst.menuIcon,
-            height: 24,
-            width: 24,
-            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-          ),
-          fabSize: ExpandableFabSize.regular,
-          foregroundColor: Colors.white,
-          backgroundColor: Colors.black,
-          shape: const CircleBorder(),
-          elevation: 0,
-        ),
-        closeButtonBuilder: RotateFloatingActionButtonBuilder(
-          child: SvgPicture.asset(
-            AssetConst.menuIcon,
-            height: 24,
-            width: 24,
-            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-          ),
-          fabSize: ExpandableFabSize.regular,
-          foregroundColor: Colors.white,
-          backgroundColor: Colors.black,
-          shape: const CircleBorder(),
-          elevation: 0,
-        ),
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          FloatingActionButton(
-            heroTag: null,
-            onPressed: null,
-            foregroundColor: const Color(0xff00AFEF),
-            backgroundColor: Colors.black,
-            shape: const CircleBorder(),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SvgPicture.asset(AssetConst.onlyLogoColorSvg, height: 20, width: 20),
-                const SizedBox(height: 4),
-                const Text(
-                  'EGS',
-                  style: TextStyle(fontSize: 10, color: Color(0xff00AFEF)),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: const [
+                  Text(
+                    'Home',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                  Icon(Icons.keyboard_arrow_down, size: 20),
+                ],
+              ),
+              const Text(
+                'Cricket Bungalow, Bhopal',
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(color: Colors.grey.shade200),
                 ),
-              ],
-            ),
-          ),
-          FloatingActionButton(
-            heroTag: null,
-            onPressed: null,
-            foregroundColor: Colors.black,
-            backgroundColor: Colors.white,
-            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SvgPicture.asset(AssetConst.protectLogo, height: 20, width: 20),
-                const SizedBox(height: 4),
-                const Text('Protect', style: TextStyle(fontSize: 10)),
-              ],
-            ),
-          ),
-          FloatingActionButton(
-            heroTag: null,
-            onPressed: null,
-            foregroundColor: Colors.black,
-            backgroundColor: Colors.white,
-            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SvgPicture.asset(AssetConst.fintechLogo, height: 20, width: 20),
-                const SizedBox(height: 4),
-                const Text('Fintech', style: TextStyle(fontSize: 10)),
-              ],
-            ),
-          ),
-        ],
-      ),
-
-      body: SizedBox(
-        height: Get.height,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Obx(
-              () => controller.isLoading.value
-                  ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Logo
-                          Center(
-                            child: Image.asset(
-                              AssetConst.appLogo,
-                              height: 100,
-                              width: 100,
-                            ),
-                          ),
-                          const SizedBox(height: 40),
-
-                          // Phone Number
-                          const CustomText(
-                            text: 'Phone Number',
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          const SizedBox(height: 8),
-                          CustomText(text: controller.phoneNumber.value, fontSize: 18),
-                          const SizedBox(height: 24),
-
-                          // Profile Info
-                          if (controller.profile.value != null) ...[
-                            const CustomText(
-                              text: 'User ID',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            const SizedBox(height: 8),
-                            CustomText(text: controller.profile.value!.id, fontSize: 18),
-                            const SizedBox(height: 24),
-
-                            // Platforms
-                            const CustomText(
-                              text: 'Platforms',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            const SizedBox(height: 8),
-                            ...controller.profile.value!.platforms.map(
-                              (platform) => Padding(
-                                padding: const EdgeInsets.only(bottom: 8.0),
-                                child: CustomText(
-                                  text: '${platform.platform} - ${platform.role}',
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ),
-                          ],
-
-                          const SizedBox(height: 40),
-
-                          const SizedBox(height: 24),
-
-                          // Send Data to Invest Button
-                          CustomRaisedButton(
-                            text: 'Send Data to Invest',
-                            onTap: controller.sendDataToInvest,
-                            isFilled: true,
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // Refresh Button
-                          CustomRaisedButton(
-                            text: 'Refresh Profile',
-                            onTap: controller.loadProfile,
-                            isFilled: true,
-                          ),
-
-                          // Response from Invest
-                          if (controller.responseFromInvest.value.isNotEmpty) ...[
-                            const SizedBox(height: 24),
-                            const CustomText(
-                              text: 'Response from Invest',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            const SizedBox(height: 8),
-                            CustomText(
-                              text: controller.responseFromInvest.value,
-                              fontSize: 14,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-            ),
-
-            // Bottom Navigation Bar with inline button
-            Positioned(
-              bottom: 8,
-              left: 8,
-              right: 0,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: FrostedBottomBar(
-                        margin: EdgeInsets.zero,
-                        items: const [
-                          FrostedBottomBarItem(
-                            icon: Icons.home_outlined,
-                            iconSvg: AssetConst.homeIcon,
-                            activeIcon: Icons.home,
-                            label: 'Home',
-                          ),
-                          FrostedBottomBarItem(
-                            icon: Icons.explore_outlined,
-                            iconSvg: AssetConst.compassIcon,
-                            activeIcon: Icons.explore,
-                            label: 'Explore',
-                          ),
-                          FrostedBottomBarItem(
-                            icon: Icons.shopping_cart_outlined,
-                            iconSvg: AssetConst.cartIcon,
-                            activeIcon: Icons.shopping_cart,
-                            label: 'Cart',
-                            badge: 3,
-                          ),
-                          FrostedBottomBarItem(
-                            icon: Icons.person_outline,
-                            activeIcon: Icons.person,
-                            label: 'John',
-                          ),
-                        ],
-                        currentIndex: _currentIndex,
-                        onTap: (i) => setState(() => _currentIndex = i),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    SizedBox(height: 60, width: 60),
-                  ],
+                child: IconButton(
+                  icon: const Icon(Icons.notifications_none, size: 20),
+                  onPressed: () {},
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
               ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                backgroundColor: Colors.orangeAccent,
+                radius: 18,
+                child: Icon(Icons.person, color: Colors.white, size: 20),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return CustomTextField(
+      label: null,
+      textEditingController: TextEditingController(),
+      hintText: 'Search for "Casual Shirts"',
+      prefixIcon: Icons.search,
+      textColor: Colors.black,
+      suffixIcon: Icon(Icons.mic_none),
+      borderColor: Colors.grey,
+    ).paddingSymmetric(horizontal: 16.0);
+  }
+
+  Widget _buildHeroBanner() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      height: 160,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: Colors.black,
+        image: const DecorationImage(
+          image: NetworkImage('https://picsum.photos/800/400?image=9'),
+          fit: BoxFit.cover,
+          opacity: 0.8,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              'Mega Sale -',
+              style: TextStyle(color: Colors.white, fontSize: 16),
+            ),
+            const Text(
+              '50% OFF',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const Spacer(),
+            ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+              ),
+              child: const Text('Shop Now'),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildSectionTitle(String title, {IconData? icon, Color? iconColor}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, color: iconColor, size: 20),
+            const SizedBox(width: 8),
+          ],
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderWithAction(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoriesGrid() {
+    return SizedBox(
+      height: 270,
+      child: GridView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: mockCategories.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.2,
+        ),
+        itemBuilder: (context, index) {
+          final category = mockCategories[index];
+
+          return Obx(
+            () => CategoryCard(
+              title: category.name,
+              imageUrl: category.imageUrl,
+              icon: category.icon,
+              isSelected: controller.selectedCategoryIndex.value == index,
+              onTap: () => controller.selectCategory(index),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFlashSaleSection() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          _buildPosterCard(
+            Colors.red.shade100,
+            "FLASH\nSALE",
+            "https://picsum.photos/150/200?image=10",
+          ),
+          const SizedBox(width: 12),
+          _buildPosterCard(
+            Colors.grey.shade200,
+            "WINTER\nCOLLECTION",
+            "https://picsum.photos/150/200?image=11",
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPosterCard(Color color, String text, String imgUrl) {
+    return Container(
+      width: 160,
+      height: 200,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+        image: DecorationImage(
+          image: NetworkImage(imgUrl),
+          fit: BoxFit.cover,
+          opacity: 0.9,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+          shadows: [Shadow(blurRadius: 2, color: Colors.black45)],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeaturedCampaignsList() {
+    return SizedBox(
+      height: 140,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: 3,
+        separatorBuilder: (context, index) => const SizedBox(width: 12),
+        itemBuilder: (_, index) {
+          return Container(
+            width: 260,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: Colors.deepOrange,
+              image: const DecorationImage(
+                image: NetworkImage("https://picsum.photos/260/140?image=12"),
+                fit: BoxFit.cover,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTrendingProductsGrid() {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.58,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+      ),
+      itemCount: mockProducts.length,
+      itemBuilder: (context, index) {
+        return ProductCard(product: mockProducts[index], showDiscountInLine: false);
+      },
+    );
+  }
+
+  Widget _buildFeaturedProductSection() {
+    return Container(
+      color: const Color(0xFFF3E5F5),
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.0),
+            child: Text(
+              'Featured Product',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 310,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: mockProducts.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (_, index) {
+                return SizedBox(
+                  width: 160,
+                  child: ProductCard(
+                    product: mockProducts[index],
+                    showDiscountInLine: true,
+                  ),
+                );
+              },
+            ),
+          ),
+          70.g,
+        ],
+      ),
+    );
+  }
 }
+
+// Using global `ProductCard` from `lib/custom/product_card.dart`

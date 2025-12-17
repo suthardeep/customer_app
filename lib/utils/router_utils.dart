@@ -1,3 +1,4 @@
+import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:get/get.dart';
 
 // Import your screens and controllers here
@@ -9,8 +10,8 @@ import 'package:aavak_egs/modules/auth/signup/signup_controller.dart';
 import 'package:aavak_egs/modules/auth/signup/signup_screen.dart';
 import 'package:aavak_egs/modules/auth/otp/otp_controller.dart';
 import 'package:aavak_egs/modules/auth/otp/otp_screen.dart';
-import 'package:aavak_egs/modules/home/home_controller.dart';
-import 'package:aavak_egs/modules/home/home_screen.dart';
+import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
+import 'package:aavak_egs/modules/dashboard/dashboard_screen.dart';
 import 'package:aavak_egs/modules/splash/splash_controller.dart';
 import 'package:aavak_egs/modules/splash/splash_screen.dart';
 
@@ -47,8 +48,12 @@ class RouterUtils {
     // Dashboard
     GetPage(
       name: dashboard,
-      page: () => const HomeScreen(),
-      binding: BindingsBuilder(() => Get.lazyPut(() => HomeController())),
+      page: () => const DashboardScreen(),
+      bindings: [
+        // Add other bindings if necessary
+        BindingsBuilder(() => Get.lazyPut(() => DashboardController())),
+        BindingsBuilder(() => Get.lazyPut(() => HomeController())),
+      ],
     ),
 
     GetPage(

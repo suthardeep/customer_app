@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:aavak_egs/const/asset_const.dart';
+import 'package:aavak_egs/custom/custom_text.dart';
+import 'package:aavak_egs/custom/frosted_bottom_bar.dart';
+import 'package:aavak_egs/modules/home/home_screen.dart';
+import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
+
+class DashboardScreen extends GetView<DashboardController> {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const CustomText(text: 'Home'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: controller.logout,
+          ),
+        ],
+      ),
+
+      floatingActionButtonLocation: ExpandableFab.location,
+      floatingActionButton: ExpandableFab(
+        type: ExpandableFabType.up,
+        elevation: 0,
+        childrenAnimation: ExpandableFabAnimation.none,
+        distance: 70,
+        overlayStyle: ExpandableFabOverlayStyle(color: Colors.black.withOpacity(0.3)),
+        openButtonBuilder: RotateFloatingActionButtonBuilder(
+          child: SvgPicture.asset(
+            AssetConst.menuIcon,
+            height: 24,
+            width: 24,
+            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          ),
+          fabSize: ExpandableFabSize.regular,
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.black,
+          shape: const CircleBorder(),
+          elevation: 0,
+        ),
+        closeButtonBuilder: RotateFloatingActionButtonBuilder(
+          child: SvgPicture.asset(
+            AssetConst.menuIcon,
+            height: 24,
+            width: 24,
+            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          ),
+          fabSize: ExpandableFabSize.regular,
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.black,
+          shape: const CircleBorder(),
+          elevation: 0,
+        ),
+        children: [
+          FloatingActionButton(
+            heroTag: null,
+            onPressed: null,
+            foregroundColor: const Color(0xff00AFEF),
+            backgroundColor: Colors.black,
+            shape: const CircleBorder(),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SvgPicture.asset(AssetConst.onlyLogoColorSvg, height: 20, width: 20),
+                const SizedBox(height: 4),
+                const Text(
+                  'EGS',
+                  style: TextStyle(fontSize: 10, color: Color(0xff00AFEF)),
+                ),
+              ],
+            ),
+          ),
+          FloatingActionButton(
+            heroTag: null,
+            onPressed: null,
+            foregroundColor: Colors.black,
+            backgroundColor: Colors.white,
+            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SvgPicture.asset(AssetConst.protectLogo, height: 20, width: 20),
+                const SizedBox(height: 4),
+                const Text('Protect', style: TextStyle(fontSize: 10)),
+              ],
+            ),
+          ),
+          FloatingActionButton(
+            heroTag: null,
+            onPressed: null,
+            foregroundColor: Colors.black,
+            backgroundColor: Colors.white,
+            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SvgPicture.asset(AssetConst.fintechLogo, height: 20, width: 20),
+                const SizedBox(height: 4),
+                const Text('Fintech', style: TextStyle(fontSize: 10)),
+              ],
+            ),
+          ),
+        ],
+      ),
+
+      body: Stack(
+        children: [
+          const HomeScreen(),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 8,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Obx(
+                    () => Expanded(
+                      child: FrostedBottomBar(
+                        margin: EdgeInsets.zero,
+                        items: const [
+                          FrostedBottomBarItem(
+                            icon: Icons.home_outlined,
+                            iconSvg: AssetConst.homeIcon,
+                            activeIcon: Icons.home,
+                            label: 'Home',
+                          ),
+                          FrostedBottomBarItem(
+                            icon: Icons.explore_outlined,
+                            iconSvg: AssetConst.compassIcon,
+                            activeIcon: Icons.explore,
+                            label: 'Explore',
+                          ),
+                          FrostedBottomBarItem(
+                            icon: Icons.shopping_cart_outlined,
+                            iconSvg: AssetConst.cartIcon,
+                            activeIcon: Icons.shopping_cart,
+                            label: 'Cart',
+                            badge: 3,
+                          ),
+                          FrostedBottomBarItem(
+                            icon: Icons.person_outline,
+                            activeIcon: Icons.person,
+                            label: 'John',
+                          ),
+                        ],
+                        currentIndex: controller.currentIndex.value,
+                        onTap: (i) => controller.currentIndex.value = i,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(height: 60, width: 60),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
