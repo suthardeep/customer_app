@@ -14,8 +14,8 @@ class SubCategoryDetailController extends GetxController {
   final RxInt selectedIndex = 0.obs;
 
   @override
-  void onInit() {
-    super.onInit();
+  void onReady() {
+    super.onReady();
     final args = Get.arguments as Map<String, dynamic>?;
     title.value = args != null && args['title'] is String
         ? args['title'] as String
@@ -33,7 +33,10 @@ class SubCategoryDetailController extends GetxController {
       // convert mock categories to subcategory-like items if needed
       subCategories.assignAll(
         mockCategories
-            .map((c) => SubCategory(id: c.name, name: c.name, imageUrl: c.imageUrl))
+            .map(
+              (c) =>
+                  SubCategory(id: c.name, name: c.name, imageUrl: c.imageUrl),
+            )
             .toList(),
       );
     }
@@ -41,13 +44,15 @@ class SubCategoryDetailController extends GetxController {
     if (args != null && args['selectedIndex'] is int) {
       selectedIndex.value = args['selectedIndex'] as int;
       // Update title to selected subcategory name if available
-      if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
+      if (selectedIndex.value >= 0 &&
+          selectedIndex.value < subCategories.length) {
         title.value = subCategories[selectedIndex.value].name;
       }
     }
     // Ensure selected subcategory is visible in left rail
     Future.delayed(const Duration(milliseconds: 100), () {
-      if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
+      if (selectedIndex.value >= 0 &&
+          selectedIndex.value < subCategories.length) {
         final key = GlobalObjectKey(subCategories[selectedIndex.value].id);
         final ctx = key.currentContext;
         if (ctx != null) {
@@ -92,7 +97,9 @@ class SubCategoryDetailController extends GetxController {
       if (brands.isNotEmpty) {
         temp = temp
             .where(
-              (p) => brands.contains(p.brand) || brands.any((b) => p.brand.contains(b)),
+              (p) =>
+                  brands.contains(p.brand) ||
+                  brands.any((b) => p.brand.contains(b)),
             )
             .toList();
       }

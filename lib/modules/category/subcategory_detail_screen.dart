@@ -17,9 +17,9 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: SimpleAppBar(
-          titleWidget: Obx(
-            () =>
-                Text(controller.title.value, style: const TextStyle(color: Colors.black)),
+          titleWidget: Text(
+            "All Products",
+            style: const TextStyle(color: Colors.black),
           ),
           showBack: true,
           actions: [
@@ -36,7 +36,9 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
             Container(
               width: 100,
               decoration: BoxDecoration(
-                borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(12),
+                ),
                 color: AppColors.leftRailBackground,
               ),
               child: Obx(
@@ -44,16 +46,18 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                   itemCount: controller.subCategories.length,
                   itemBuilder: (context, index) {
                     final sub = controller.subCategories[index];
-                    return CategoryCard(
-                      key: GlobalObjectKey(sub.id),
-                      title: sub.name,
-                      imageUrl: sub.imageUrl,
-                      icon: null,
-                      size: 80,
-                      isSelected: controller.selectedIndex.value == index,
-                      onlyShowTopBorder: true,
-                      onTap: () => controller.selectSubCategory(index),
-                    ).paddingAll(8);
+                    return Obx(
+                      () => CategoryCard(
+                        key: GlobalObjectKey(sub.id),
+                        title: sub.name,
+                        imageUrl: sub.imageUrl,
+                        icon: null,
+                        size: 80,
+                        isSelected: controller.selectedIndex.value == index,
+                        onlyShowTopBorder: true,
+                        onTap: () => controller.selectSubCategory(index),
+                      ).paddingAll(8),
+                    );
                   },
                 ),
               ),
@@ -76,7 +80,9 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                       ),
                     ),
                     // Filter bar
-                    FilterBar(onApply: (filters) => controller.applyFilters(filters)),
+                    FilterBar(
+                      onApply: (filters) => controller.applyFilters(filters),
+                    ),
                     const SizedBox(height: 8),
                     // Products grid
                     Obx(() {
@@ -84,12 +90,13 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                       return GridView.builder(
                         shrinkWrap: true,
                         physics: NeverScrollableScrollPhysics(),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          childAspectRatio: 0.43,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              childAspectRatio: 0.43,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                            ),
                         itemCount: products.length,
                         itemBuilder: (context, index) {
                           return ProductCard(product: products[index]);

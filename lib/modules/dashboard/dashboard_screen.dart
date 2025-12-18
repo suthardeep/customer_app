@@ -3,9 +3,7 @@ import 'package:get/get.dart';
 import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:aavak_egs/const/asset_const.dart';
-import 'package:aavak_egs/custom/custom_text.dart';
 import 'package:aavak_egs/custom/frosted_bottom_bar.dart';
-import 'package:aavak_egs/modules/home/home_screen.dart';
 import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 
@@ -15,23 +13,15 @@ class DashboardScreen extends GetView<DashboardController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const CustomText(text: 'Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: controller.logout,
-          ),
-        ],
-      ),
-
       floatingActionButtonLocation: ExpandableFab.location,
       floatingActionButton: ExpandableFab(
         type: ExpandableFabType.up,
         elevation: 0,
         childrenAnimation: ExpandableFabAnimation.none,
         distance: 70,
-        overlayStyle: ExpandableFabOverlayStyle(color: Colors.black.withOpacity(0.3)),
+        overlayStyle: ExpandableFabOverlayStyle(
+          color: Colors.black.withAlphaOpacity(0.3),
+        ),
         openButtonBuilder: RotateFloatingActionButtonBuilder(
           child: SvgPicture.asset(
             AssetConst.menuIcon,
@@ -69,7 +59,11 @@ class DashboardScreen extends GetView<DashboardController> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SvgPicture.asset(AssetConst.onlyLogoColorSvg, height: 20, width: 20),
+                SvgPicture.asset(
+                  AssetConst.onlyLogoColorSvg,
+                  height: 20,
+                  width: 20,
+                ),
                 const SizedBox(height: 4),
                 const Text(
                   'EGS',
@@ -83,7 +77,9 @@ class DashboardScreen extends GetView<DashboardController> {
             onPressed: null,
             foregroundColor: Colors.black,
             backgroundColor: Colors.white,
-            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
+            shape: const CircleBorder(
+              side: BorderSide(color: Color(0xffBABABA)),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -99,7 +95,9 @@ class DashboardScreen extends GetView<DashboardController> {
             onPressed: null,
             foregroundColor: Colors.black,
             backgroundColor: Colors.white,
-            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
+            shape: const CircleBorder(
+              side: BorderSide(color: Color(0xffBABABA)),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -113,61 +111,67 @@ class DashboardScreen extends GetView<DashboardController> {
         ],
       ),
 
-      body: Stack(
-        children: [
-          const HomeScreen(),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 8,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Obx(
-                    () => Expanded(
-                      child: FrostedBottomBar(
-                        margin: EdgeInsets.zero,
-                        items: const [
-                          FrostedBottomBarItem(
-                            icon: Icons.home_outlined,
-                            iconSvg: AssetConst.homeIcon,
-                            activeIcon: Icons.home,
-                            label: 'Home',
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 500),
+        child: Obx(() {
+          return Stack(
+            key: ValueKey<int>(controller.currentIndex.value),
+            children: [
+              controller.getChild(),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 8,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Obx(
+                        () => Expanded(
+                          child: FrostedBottomBar(
+                            margin: EdgeInsets.zero,
+                            items: const [
+                              FrostedBottomBarItem(
+                                icon: Icons.home_outlined,
+                                iconSvg: AssetConst.homeIcon,
+                                activeIcon: Icons.home,
+                                label: 'Home',
+                              ),
+                              FrostedBottomBarItem(
+                                icon: Icons.explore_outlined,
+                                iconSvg: AssetConst.compassIcon,
+                                activeIcon: Icons.explore,
+                                label: 'Explore',
+                              ),
+                              FrostedBottomBarItem(
+                                icon: Icons.shopping_cart_outlined,
+                                iconSvg: AssetConst.cartIcon,
+                                activeIcon: Icons.shopping_cart,
+                                label: 'Cart',
+                                badge: 3,
+                              ),
+                              FrostedBottomBarItem(
+                                icon: Icons.person_outline,
+                                activeIcon: Icons.person,
+                                label: 'John',
+                              ),
+                            ],
+                            currentIndex: controller.currentIndex.value,
+                            onTap: (i) => controller.currentIndex.value = i,
                           ),
-                          FrostedBottomBarItem(
-                            icon: Icons.explore_outlined,
-                            iconSvg: AssetConst.compassIcon,
-                            activeIcon: Icons.explore,
-                            label: 'Explore',
-                          ),
-                          FrostedBottomBarItem(
-                            icon: Icons.shopping_cart_outlined,
-                            iconSvg: AssetConst.cartIcon,
-                            activeIcon: Icons.shopping_cart,
-                            label: 'Cart',
-                            badge: 3,
-                          ),
-                          FrostedBottomBarItem(
-                            icon: Icons.person_outline,
-                            activeIcon: Icons.person,
-                            label: 'John',
-                          ),
-                        ],
-                        currentIndex: controller.currentIndex.value,
-                        onTap: (i) => controller.currentIndex.value = i,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      SizedBox(height: 60, width: 60),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  SizedBox(height: 60, width: 60),
-                ],
+                ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        }),
       ),
     );
   }

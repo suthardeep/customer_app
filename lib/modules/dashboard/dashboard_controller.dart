@@ -1,10 +1,11 @@
+import 'package:aavak_egs/modules/explore/explore_screen.dart';
+import 'package:aavak_egs/modules/home/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/services/data_processing_service.dart';
-import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
@@ -40,6 +41,27 @@ class DashboardController extends GetxController {
     _deepLinkService.onNavigateToLogin = () {
       Get.offAllNamed(RouterUtils.login);
     };
+  }
+
+  Widget getChild() {
+    switch (currentIndex.value) {
+      case 0:
+        return const HomeScreen();
+      case 1:
+        return const ExploreScreen();
+      case 2:
+        return SizedBox(
+          height: Get.height,
+          width: Get.width,
+        ); // Placeholder for Cart Screen
+      case 3:
+        return SizedBox(
+          height: Get.height,
+          width: Get.width,
+        ); // Placeholder for Profile Screen
+      default:
+        return const HomeScreen();
+    }
   }
 
   Future<void> _loadUserData() async {
@@ -78,31 +100,6 @@ class DashboardController extends GetxController {
     }
   }
 
-  Future<void> logout() async {
-    final shouldLogout = await Get.dialog<bool>(
-      AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.black)),
-          ),
-          TextButton(
-            onPressed: () => Get.back(result: true),
-            child: const Text('Logout', style: TextStyle(color: Colors.black)),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldLogout == true) {
-      await AuthService.logout();
-      await AppUtils.refreshLoginStatus();
-      Get.offAllNamed(RouterUtils.login);
-    }
-  }
-
   Future<void> _processDataFromInvest(String data) async {
     final shouldProcess = await _showDataReceivedDialog(data);
 
@@ -137,7 +134,9 @@ class DashboardController extends GetxController {
       AlertDialog(
         title: const Text('Response from Invest'),
         content: Text(response),
-        actions: [TextButton(onPressed: () => Get.back(), child: const Text('OK'))],
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('OK')),
+        ],
       ),
     );
 

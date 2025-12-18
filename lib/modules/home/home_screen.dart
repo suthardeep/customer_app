@@ -89,7 +89,10 @@ class HomeScreen extends GetView<HomeController> {
                 child: IconButton(
                   icon: const Icon(Icons.notifications_none, size: 20),
                   onPressed: () {},
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  constraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 40,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -97,6 +100,10 @@ class HomeScreen extends GetView<HomeController> {
                 backgroundColor: Colors.orangeAccent,
                 radius: 18,
                 child: Icon(Icons.person, color: Colors.white, size: 20),
+              ),
+              IconButton(
+                icon: const Icon(Icons.logout, color: Colors.black),
+                onPressed: controller.logout,
               ),
             ],
           ),
@@ -155,8 +162,13 @@ class HomeScreen extends GetView<HomeController> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 0,
+                ),
               ),
               child: const Text('Shop Now'),
             ),
@@ -175,7 +187,10 @@ class HomeScreen extends GetView<HomeController> {
             Icon(icon, color: iconColor, size: 20),
             const SizedBox(width: 8),
           ],
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
         ],
       ),
     );
@@ -187,7 +202,10 @@ class HomeScreen extends GetView<HomeController> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
         ],
       ),
@@ -311,7 +329,10 @@ class HomeScreen extends GetView<HomeController> {
       ),
       itemCount: mockProducts.length,
       itemBuilder: (context, index) {
-        return ProductCard(product: mockProducts[index], showDiscountInLine: false);
+        return ProductCard(
+          product: mockProducts[index],
+          showDiscountInLine: false,
+        );
       },
     );
   }

@@ -11,7 +11,7 @@ class CustomRaisedButton extends StatelessWidget {
   double? border;
   Widget? child;
   String? text;
-  double? padding = 18.0;
+  double? padding = 12.0;
   Color? bgColor;
   Color? bgBorderColor;
   Color? textColor;
@@ -39,8 +39,10 @@ class CustomRaisedButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color resolvedBackgroundColor =
         bgColor ?? (isFilled ? AppColors.primary : Colors.transparent);
-    final Color? resolvedBorderColor = bgBorderColor ?? (isFilled ? null : Colors.white);
-    final Color resolvedTextColor = textColor ?? (isFilled ? Colors.white : Colors.white);
+    final Color? resolvedBorderColor =
+        bgBorderColor ?? (isFilled ? null : Colors.white);
+    final Color resolvedTextColor =
+        textColor ?? (isFilled ? Colors.white : Colors.white);
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: marginDouble!),
@@ -50,7 +52,9 @@ class CustomRaisedButton extends StatelessWidget {
           backgroundColor: resolvedBackgroundColor,
           elevation: 0,
           splashFactory: NoSplash.splashFactory,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(border!)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(border!),
+          ),
         ),
         onPressed: onTap,
         child: Container(
@@ -65,7 +69,7 @@ class CustomRaisedButton extends StatelessWidget {
               width: resolvedBorderColor == null ? 0 : 1,
             ),
           ),
-          padding: EdgeInsets.all(padding ?? 18),
+          padding: EdgeInsets.all(padding ?? 12),
           child:
               child ??
               CustomText(

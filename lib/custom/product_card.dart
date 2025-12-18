@@ -1,5 +1,6 @@
 import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/utils/extension.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
@@ -27,7 +28,14 @@ class ProductCard extends StatelessWidget {
       decoration: BoxDecoration(),
       child: InkWell(
         borderRadius: BorderRadius.circular(borderRadius),
-        onTap: onTap,
+        onTap:
+            onTap ??
+            () {
+              Get.toNamed(
+                RouterUtils.productDetail,
+                arguments: {'product': product},
+              );
+            },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [_buildImageArea(context), _buildInfoArea(context)],
@@ -66,7 +74,9 @@ class ProductCard extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(borderRadius - 1)),
+                borderRadius: BorderRadius.all(
+                  Radius.circular(borderRadius - 1),
+                ),
                 child: imageViewer,
               ),
             ).paddingAll(2),
@@ -78,7 +88,9 @@ class ProductCard extends StatelessWidget {
               () => InkWell(
                 onTap: product.isFavorite.toggle,
                 child: Icon(
-                  product.isFavorite.value ? Icons.favorite : Icons.favorite_border,
+                  product.isFavorite.value
+                      ? Icons.favorite
+                      : Icons.favorite_border,
                   size: 25,
                   color: product.isFavorite.value
                       ? AppColors.favoriteBlue
@@ -139,7 +151,11 @@ class ProductCard extends StatelessWidget {
                                 horizontal: 4,
                                 vertical: 4,
                               ),
-                              child: Icon(Icons.remove, color: Colors.white, size: 16),
+                              child: Icon(
+                                Icons.remove,
+                                color: Colors.white,
+                                size: 16,
+                              ),
                             ),
                           ),
                           Container(
@@ -163,7 +179,11 @@ class ProductCard extends StatelessWidget {
                                 horizontal: 4,
                                 vertical: 4,
                               ),
-                              child: Icon(Icons.add, color: Colors.white, size: 16),
+                              child: Icon(
+                                Icons.add,
+                                color: Colors.white,
+                                size: 16,
+                              ),
                             ),
                           ),
                         ],
@@ -197,7 +217,11 @@ class ProductCard extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: Colors.blue),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.monetization_on, size: 14, color: Colors.amber),
+                const Icon(
+                  Icons.monetization_on,
+                  size: 14,
+                  color: Colors.amber,
+                ),
               ],
             ),
           ),
