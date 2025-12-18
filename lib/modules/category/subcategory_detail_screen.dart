@@ -79,25 +79,23 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                     FilterBar(onApply: (filters) => controller.applyFilters(filters)),
                     const SizedBox(height: 8),
                     // Products grid
-                    Expanded(
-                      child: Obx(() {
-                        final products = controller.products;
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: NeverScrollableScrollPhysics(),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.43,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                          ),
-                          itemCount: products.length,
-                          itemBuilder: (context, index) {
-                            return ProductCard(product: products[index]);
-                          },
-                        );
-                      }),
-                    ),
+                    Obx(() {
+                      final products = controller.products;
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.43,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                        itemCount: products.length,
+                        itemBuilder: (context, index) {
+                          return ProductCard(product: products[index]);
+                        },
+                      );
+                    }),
                   ],
                 ),
               ),
