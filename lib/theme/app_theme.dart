@@ -89,83 +89,83 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.lightBackground,
       textTheme: _buildTextTheme(AppColors.lightText, AppColors.lightTextSecondary),
 
-      // App Bar Theme
-      appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.black,
-        elevation: 0,
-        centerTitle: true,
-        systemOverlayStyle: Platform.isIOS
-            ? SystemUiOverlayStyle.dark
-            : SystemUiOverlayStyle.light,
-        titleTextStyle: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: AppColors.black,
-          fontFamily: fontFamily,
-        ),
-      ),
+      // // App Bar Theme
+      // appBarTheme: AppBarTheme(
+      //   backgroundColor: AppColors.primary,
+      //   foregroundColor: AppColors.black,
+      //   elevation: 0,
+      //   centerTitle: true,
+      //   systemOverlayStyle: Platform.isIOS
+      //       ? SystemUiOverlayStyle.dark
+      //       : SystemUiOverlayStyle.light,
+      //   titleTextStyle: const TextStyle(
+      //     fontSize: 18,
+      //     fontWeight: FontWeight.w600,
+      //     color: AppColors.black,
+      //     fontFamily: fontFamily,
+      //   ),
+      // ),
 
-      // Card Theme
-      cardTheme: const CardThemeData(
-        color: AppColors.lightCardBackground,
-        elevation: 2,
-        shadowColor: AppColors.lightShadow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-        ),
-      ),
+      // // Card Theme
+      // cardTheme: const CardThemeData(
+      //   color: AppColors.lightCardBackground,
+      //   elevation: 2,
+      //   shadowColor: AppColors.lightShadow,
+      //   shape: RoundedRectangleBorder(
+      //     borderRadius: BorderRadius.all(Radius.circular(16)),
+      //   ),
+      // ),
 
-      // Elevated Button Theme
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.lightOnPrimary,
-          elevation: 2,
-          shadowColor: AppColors.lightShadow,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            fontFamily: fontFamily,
-          ),
-        ),
-      ),
+      // // Elevated Button Theme
+      // elevatedButtonTheme: ElevatedButtonThemeData(
+      //   style: ElevatedButton.styleFrom(
+      //     backgroundColor: AppColors.primary,
+      //     foregroundColor: AppColors.lightOnPrimary,
+      //     elevation: 2,
+      //     shadowColor: AppColors.lightShadow,
+      //     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      //     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      //     textStyle: const TextStyle(
+      //       fontSize: 16,
+      //       fontWeight: FontWeight.w600,
+      //       fontFamily: fontFamily,
+      //     ),
+      //   ),
+      // ),
 
-      // Input Decoration Theme
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.lightSurface,
-        border: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: AppColors.lightBorder),
-        ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: AppColors.lightBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: AppColors.primary, width: 2),
-        ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: AppColors.error),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        labelStyle: const TextStyle(
-          color: AppColors.lightTextSecondary,
-          fontFamily: fontFamily,
-        ),
-        hintStyle: const TextStyle(
-          color: AppColors.lightTextSecondary,
-          fontFamily: fontFamily,
-        ),
-      ),
+      // // Input Decoration Theme
+      // inputDecorationTheme: InputDecorationTheme(
+      //   filled: true,
+      //   fillColor: AppColors.lightSurface,
+      //   border: const OutlineInputBorder(
+      //     borderRadius: BorderRadius.all(Radius.circular(12)),
+      //     borderSide: BorderSide(color: AppColors.lightBorder),
+      //   ),
+      //   enabledBorder: const OutlineInputBorder(
+      //     borderRadius: BorderRadius.all(Radius.circular(12)),
+      //     borderSide: BorderSide(color: AppColors.lightBorder),
+      //   ),
+      //   focusedBorder: OutlineInputBorder(
+      //     borderRadius: const BorderRadius.all(Radius.circular(12)),
+      //     borderSide: BorderSide(color: AppColors.primary, width: 2),
+      //   ),
+      //   errorBorder: const OutlineInputBorder(
+      //     borderRadius: BorderRadius.all(Radius.circular(12)),
+      //     borderSide: BorderSide(color: AppColors.error),
+      //   ),
+      //   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      //   labelStyle: const TextStyle(
+      //     color: AppColors.lightTextSecondary,
+      //     fontFamily: fontFamily,
+      //   ),
+      //   hintStyle: const TextStyle(
+      //     color: AppColors.lightTextSecondary,
+      //     fontFamily: fontFamily,
+      //   ),
+      // ),
 
-      // Icon Theme
-      iconTheme: const IconThemeData(color: AppColors.lightTextSecondary),
+      // // Icon Theme
+      // iconTheme: const IconThemeData(color: AppColors.lightTextSecondary),
     );
   }
 

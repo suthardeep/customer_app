@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/data/mock_categories.dart';
+import 'package:aavak_egs/data/mock_products.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/models/subcategory.dart';
 
 class CategoryDetailController extends GetxController {
@@ -35,7 +37,36 @@ class CategoryDetailController extends GetxController {
     if (index >= 0 && index < categories.length) {
       selectedCategoryIndex.value = index;
       selectedSubCategoryIndex.value = 0;
+      // Ensure the newly selected category is visible in the left rail
+      Future.delayed(const Duration(milliseconds: 50), () {
+        final ctx = GlobalObjectKey(currentCategory.name).currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 300),
+            alignment: 0.5,
+          );
+        }
+      });
     }
+  }
+
+  void openSubCategory(int index) {
+    if (index < 0 || index >= subCategories.length) return;
+    selectedSubCategoryIndex.value = index;
+
+    final sub = subCategories[index];
+
+    // Navigate to subcategory detail screen with title, subcategories and sample products
+    Get.toNamed(
+      RouterUtils.subCategoryDetail,
+      arguments: {
+        'title': sub.name,
+        'products': mockProducts,
+        'subCategories': subCategories,
+        'selectedIndex': index,
+      },
+    );
   }
 
   // Example subcategories and products for demo

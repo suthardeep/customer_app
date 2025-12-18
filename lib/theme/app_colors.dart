@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   static Color get screenBackground => const Color(0xFF141414);
   static Color get dialogBackground => const Color(0xFF212121);
-  static Color get primary => const Color(0xFFFFFFFF);
+  static Color get primary => favoriteBlue;
 
   static const Color black = Color(0xFF000000);
 
@@ -22,7 +22,7 @@ class AppColors {
 
   // Extended / UI specific colors
   static const Color cyanLight = Color(0xFFB0E6FA);
-  static const Color cyanLighter= Color(0xFFE6F7FD);
+  static const Color cyanLighter = Color(0xFFE6F7FD);
   static const Color accentBorder = Color(0xFF00AFEF);
   static const Color accentBorder1 = Color(0xFF009ED7);
   static const Color featuredBackground = Color(0xFFF3E5F5);
@@ -35,6 +35,7 @@ class AppColors {
   static const Color bottomBarDanger = Color(0xFFFF3B30);
   static const Color borderF1 = Color(0xFFF1F1F1);
   static const Color borderEE = Color(0xFFEEEEEE);
+  static const Color darkerGreyText = Color(0xFF6D6D6D);
 
   // Light Theme Colors
   static const Color lightBackground = Color(0xFFFAFAFA);

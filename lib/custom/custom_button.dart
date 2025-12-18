@@ -38,7 +38,7 @@ class CustomRaisedButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color resolvedBackgroundColor =
-        bgColor ?? (isFilled ? AppColors.brandPrimary : Colors.transparent);
+        bgColor ?? (isFilled ? AppColors.primary : Colors.transparent);
     final Color? resolvedBorderColor = bgBorderColor ?? (isFilled ? null : Colors.white);
     final Color resolvedTextColor = textColor ?? (isFilled ? Colors.white : Colors.white);
 

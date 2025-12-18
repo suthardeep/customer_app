@@ -303,7 +303,9 @@ class AavakEgsApiService {
 
       _logResponse(response.statusCode, response.body);
 
-      if (response.statusCode == 401 || response.statusCode == 403) {
+      if (response.statusCode == 401 ||
+          response.statusCode == 403 ||
+          response.statusCode == 400) {
         LogsUtils.info(
           '⚠️ Token expired, attempting to refresh...',
           name: 'App1ApiService',

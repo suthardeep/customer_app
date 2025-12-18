@@ -42,14 +42,9 @@ class DeepLinkService {
     _isInitialized = true;
 
     // Handle app links when app is already running
-    _linkSubscription = _appLinks.uriLinkStream.listen(
-      (Uri uri) {
-        _handleDeepLink(uri);
-      },
-      onError: (err) {
-        print('Deep link error: $err');
-      },
-    );
+    _linkSubscription = _appLinks.uriLinkStream.listen((Uri uri) {
+      _handleDeepLink(uri);
+    }, onError: (err) {});
   }
 
   // Get initial link (when app opens from terminated state)
@@ -57,7 +52,6 @@ class DeepLinkService {
     try {
       return await _appLinks.getInitialLink();
     } catch (e) {
-      print('Error getting initial link: $e');
       return null;
     }
   }
@@ -68,7 +62,6 @@ class DeepLinkService {
     try {
       final uri = await getInitialLink();
       if (uri != null) {
-        print('DeepLinkService: Initial deep link found: $uri');
         final params = uri.queryParameters;
 
         // Mark this URI as handled to prevent duplicate processing from stream
@@ -82,10 +75,8 @@ class DeepLinkService {
         try {
           // Process the deep link and wait for it to complete
           await _processDeepLinkParams(params);
-          print('DeepLinkService: Initial deep link processing completed');
-        } catch (e, stackTrace) {
-          print('DeepLinkService: Error processing initial deep link: $e');
-          print('Stack trace: $stackTrace');
+        } catch (e) {
+          // Handle any errors during processing
         } finally {
           // Keep processing flag true for a bit to prevent immediate navigation
           // It will be reset by the normal flow
@@ -95,7 +86,6 @@ class DeepLinkService {
       }
       return false; // No deep link found
     } catch (e) {
-      print('DeepLinkService: Error checking initial deep link: $e');
       _isProcessing = false;
       return false;
     }
@@ -106,7 +96,6 @@ class DeepLinkService {
     final now = DateTime.now();
 
     if (_isProcessing) {
-      print('Skipping deep link - already processing: $uriString');
       return;
     }
 
@@ -115,7 +104,6 @@ class DeepLinkService {
     if (_lastHandledUri == uriString &&
         _lastHandledTime != null &&
         now.difference(_lastHandledTime!).inSeconds < 5) {
-      print('Skipping duplicate deep link (already handled): $uriString');
       return;
     }
 
@@ -123,27 +111,18 @@ class DeepLinkService {
     _lastHandledTime = now;
     _isProcessing = true;
 
-    print('Deep link received: $uri');
-
     // Parse query parameters
     Map<String, String> params = uri.queryParameters;
 
     // Process asynchronously but don't block
-    _processDeepLinkParams(params)
-        .then((_) {
-          print('Deep link processing completed');
-        })
-        .catchError((e, stackTrace) {
-          print('Error handling deep link: $e');
-          print('Stack trace: $stackTrace');
-        })
-        .whenComplete(() {
-          // Reset processing flag after a short delay to allow UI to update
-          Future.delayed(const Duration(milliseconds: 500), () {
-            _isProcessing = false;
-            print('Deep link processing flag reset');
-          });
-        });
+    _processDeepLinkParams(
+      params,
+    ).then((_) {}).catchError((e, stackTrace) {}).whenComplete(() {
+      // Reset processing flag after a short delay to allow UI to update
+      Future.delayed(const Duration(milliseconds: 500), () {
+        _isProcessing = false;
+      });
+    });
   }
 
   // Centralized deep link processing
@@ -164,29 +143,22 @@ class DeepLinkService {
 
   // Handle login request from Invest app
   Future<void> _handleLoginRequest() async {
-    print('DeepLinkService: Handling login request');
-
     try {
       final isLoggedIn = await AuthService.isLoggedIn();
-      print('DeepLinkService: User logged in status: $isLoggedIn');
 
       if (isLoggedIn) {
         // User is logged in - refresh token and send hashToken
-        print('DeepLinkService: User is logged in, refreshing token...');
 
         final refreshTokenValue = await AuthService.getRefreshToken();
         if (refreshTokenValue == null || refreshTokenValue.isEmpty) {
-          print('DeepLinkService: No refresh token found, redirecting to login');
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
           return;
         }
 
         // Refresh token - this updates access and refresh tokens
-        print('DeepLinkService: Refreshing token...');
         final refreshSuccess = await AavakEgsApiService.refreshTokenIfNeeded();
         if (!refreshSuccess) {
-          print('DeepLinkService: Failed to refresh token, redirecting to login');
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
           return;
@@ -195,13 +167,11 @@ class DeepLinkService {
         // Get hashToken from profile API (refresh token API doesn't return hashToken)
         final accessToken = await AuthService.getAccessToken();
         if (accessToken == null) {
-          print('DeepLinkService: No access token after refresh');
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
           return;
         }
 
-        print('DeepLinkService: Getting hashToken from profile API...');
         final profileResponse = await AavakEgsApiService.getProfile(accessToken);
         String? hashToken;
 
@@ -217,37 +187,25 @@ class DeepLinkService {
               refreshToken: refreshToken,
               hashToken: hashToken,
             );
-            print('DeepLinkService: HashToken updated from profile API');
           } else {
             // Fallback to stored hashToken
             hashToken = await AuthService.getHashToken();
-            print(
-              'DeepLinkService: HashToken not in profile response, using stored value',
-            );
           }
         } else {
           // Fallback to stored hashToken
           hashToken = await AuthService.getHashToken();
-          print('DeepLinkService: Profile API failed, using stored hashToken');
         }
-
-        print(
-          'DeepLinkService: HashToken retrieved: ${hashToken != null && hashToken.isNotEmpty ? "Found (${hashToken.length} chars)" : "Empty or null"}',
-        );
 
         if (hashToken != null && hashToken.isNotEmpty) {
           // Send to Invest - this will close the app
-          print('DeepLinkService: Sending hashToken to Invest...');
           await _sendTokenToInvest(hashToken);
           // App will close after sending, so no navigation needed
         } else {
-          print('DeepLinkService: HashToken is empty, cannot send to Invest');
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
         }
       } else {
         // User is not logged in - set pending flag and navigate to login
-        print('DeepLinkService: User is not logged in, redirecting to login');
         await AuthService.setPendingLoginRequest(true);
 
         // Show snackbar only if we can (might not be available during splash)
@@ -257,15 +215,11 @@ class DeepLinkService {
             message: 'Aavak Invest requested login. Please login to share credentials.',
             color: AppColors.info,
           );
-        } catch (e) {
-          print('DeepLinkService: Could not show snackbar: $e');
-        }
+        } catch (e) {}
 
         _navigateToLogin();
       }
-    } catch (e, stackTrace) {
-      print('DeepLinkService: Error in _handleLoginRequest: $e');
-      print('Stack trace: $stackTrace');
+    } catch (e) {
       // On error, navigate to login as fallback
       await AuthService.setPendingLoginRequest(true);
       _navigateToLogin();
@@ -274,8 +228,6 @@ class DeepLinkService {
 
   // Handle data processing request from Invest
   Future<void> _handleDataProcessing(String data) async {
-    print('DeepLinkService: Handling data processing: $data');
-
     // Use callback if provided, otherwise show default dialog
     if (onDataReceived != null) {
       onDataReceived!(data);
@@ -296,8 +248,6 @@ class DeepLinkService {
 
   // Handle response/token received from Invest
   Future<void> _handleResponseReceived(String response) async {
-    print('DeepLinkService: Handling response from Invest: $response');
-
     // Use callback if provided
     if (onResponseReceived != null) {
       onResponseReceived!(response);
@@ -350,7 +300,6 @@ class DeepLinkService {
   Future<void> _sendTokenToInvest(String hashToken) async {
     final isInvestInstalled = await AppDetectorService.isInvestInstalled();
     if (!isInvestInstalled) {
-      print('DeepLinkService: Invest app is not installed');
       SnackBarUtils.showApiFailed(
         error: ApiError(title: 'Error', message: 'Invest app is not installed'),
       );
@@ -368,7 +317,6 @@ class DeepLinkService {
     // Use Universal Link for sending tokens (more reliable as per documentation)
     final success = await launchInvest(data, useAppLink: true);
     if (success) {
-      print('DeepLinkService: Successfully sent hashToken to Invest');
       // Close the app after successfully sending token (minimal delay for launch to complete)
       await Future.delayed(const Duration(milliseconds: 100));
       if (Platform.isAndroid) {
@@ -377,7 +325,6 @@ class DeepLinkService {
         exit(0);
       }
     } else {
-      print('DeepLinkService: Failed to launch Invest app');
       SnackBarUtils.showApiFailed(
         error: ApiError(title: 'Error', message: 'Failed to launch Invest app'),
       );
@@ -431,17 +378,13 @@ class DeepLinkService {
         if (await canLaunchUrl(uri)) {
           final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
           if (launched) {
-            print('DeepLinkService: Successfully launched via Universal Link');
             return true;
           }
         }
-      } catch (e) {
-        print('DeepLinkService: Universal Link failed: $e');
-      }
+      } catch (e) {}
 
       // Fallback to custom URL scheme if Universal Link failed
       if (fallbackUri != null) {
-        print('DeepLinkService: Falling back to custom URL scheme');
         try {
           if (await canLaunchUrl(fallbackUri)) {
             final launched = await launchUrl(
@@ -449,19 +392,14 @@ class DeepLinkService {
               mode: LaunchMode.externalApplication,
             );
             if (launched) {
-              print('DeepLinkService: Successfully launched via custom URL scheme');
               return true;
             }
           }
-        } catch (e) {
-          print('DeepLinkService: Custom URL scheme also failed: $e');
-        }
+        } catch (e) {}
       }
 
-      print('Cannot launch invest app: ${uri.toString()}');
       return false;
     } catch (e) {
-      print('Error launching invest app: $e');
       return false;
     }
   }

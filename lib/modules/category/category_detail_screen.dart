@@ -1,4 +1,6 @@
 import 'package:aavak_egs/custom/category_card.dart';
+import 'package:aavak_egs/custom/custom_appbar.dart';
+import 'package:aavak_egs/custom/filter_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/category/category_detail_controller.dart';
@@ -13,33 +15,14 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
       top: false,
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
-          centerTitle: false,
-          automaticallyImplyActions: false,
-          leading: InkWell(
-            onTap: () => Get.back(),
-            child: Icon(
-              Icons.arrow_back_ios_new,
-              color: Colors.black,
-              size: 16,
-            ).paddingOnly(left: 15),
-          ),
-          leadingWidth: 30,
-          title: Obx(
-            () => Text(
-              controller.currentCategory.name,
-              style: const TextStyle(color: Colors.black),
-            ),
-          ),
+        appBar: SimpleAppBar(
+          titleWidget: Text("Category", style: const TextStyle(color: Colors.black)),
+
+          showBack: true,
           actions: [
             IconButton(
-              icon: const Icon(Icons.favorite_border),
               onPressed: () {},
-              color: Colors.black,
-            ),
-            IconButton(
               icon: const Icon(Icons.search),
-              onPressed: () {},
               color: Colors.black,
             ),
           ],
@@ -80,12 +63,32 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(left: 8.0, top: 8.0, right: 8.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: ListView(
                   children: [
+                    Obx(
+                      () => Text(
+                        controller.currentCategory.name,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    // Filter bar inserted here
+                    FilterBar(
+                      onApply: (filters) {
+                        // For now, just log or handle applied filters as needed
+                        // You can wire this to controller to actually filter products
+                        debugPrint('Applied filters: $filters');
+                      },
+                    ),
+                    const SizedBox(height: 8),
                     // Products grid
                     Expanded(
                       child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           childAspectRatio: 0.75,
@@ -101,7 +104,7 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
                               imageUrl: prod.imageUrl,
                               borderRadius: 12,
                               isSelected: prod.isSelected.value,
-                              onTap: () => prod.isSelected.toggle(),
+                              onTap: () => controller.openSubCategory(idx),
                             ),
                           );
                         },

@@ -1,4 +1,5 @@
 import 'package:aavak_egs/modules/category/category_detail_controller.dart';
+import 'package:aavak_egs/modules/category/subcategory_detail_controller.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:get/get.dart';
 
@@ -17,6 +18,7 @@ import 'package:aavak_egs/modules/splash/splash_controller.dart';
 import 'package:aavak_egs/modules/splash/splash_screen.dart';
 
 import 'package:aavak_egs/modules/category/category_detail_screen.dart';
+import 'package:aavak_egs/modules/category/subcategory_detail_screen.dart';
 
 class RouterUtils {
   RouterUtils._();
@@ -38,6 +40,7 @@ class RouterUtils {
 
   // Category Detail Route
   static String get categoryDetail => "/category_detail";
+  static String get subCategoryDetail => "/subcategory_detail";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -88,6 +91,11 @@ class RouterUtils {
       page: () => const CategoryDetailScreen(),
       binding: BindingsBuilder(() => Get.lazyPut(() => CategoryDetailController())),
       // Controller is injected in the screen using Get.put with arguments
+    ),
+    GetPage(
+      name: subCategoryDetail,
+      page: () => const SubCategoryDetailScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => SubCategoryDetailController())),
     ),
     // Add more routes as needed
     // GetPage(

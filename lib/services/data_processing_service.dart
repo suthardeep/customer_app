@@ -3,7 +3,7 @@ import 'package:aavak_egs/models/api_response.dart';
 /// Service to handle data processing between apps
 class DataProcessingService {
   // Set to false to use real API calls
-  static const bool testMode = true;
+  static const bool testMode = false;
 
   /// Process data received from Invest app
   /// Returns a token/response that will be sent back to Invest

@@ -157,7 +157,11 @@ class SubCategoryCard extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isSelected ? AppColors.deepTeal : AppColors.darkerGreyText,
+                ),
                 maxLines: 2,
               ).paddingSymmetric(horizontal: 4),
             ],

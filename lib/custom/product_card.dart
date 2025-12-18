@@ -92,21 +92,30 @@ class ProductCard extends StatelessWidget {
             right: 0,
             child: Obx(
               () => product.quantity.value == 0
-                  ? InkWell(
-                      onTap: () => product.quantity.value = 1,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.blue.shade100),
-                        ),
-                        child: Text(
-                          'ADD',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                  ? Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      child: InkWell(
+                        onTap: () => product.quantity.value = 1,
+                        borderRadius: BorderRadius.circular(6),
+                        splashColor: AppColors.cyanLight,
+                        child: Ink(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.blue.shade100),
+                          ),
+                          child: Text(
+                            'ADD',
+                            style: TextStyle(
+                              color: Colors.blue,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
