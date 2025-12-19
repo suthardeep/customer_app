@@ -61,6 +61,8 @@ class MyApp extends StatelessWidget {
             themeMode: themeController.themeMode,
             navigatorKey: DialogUtils.navigatorKey,
             initialRoute: RouterUtils.initialRouter,
+            defaultTransition: Transition.native,
+            transitionDuration: const Duration(milliseconds: 200),
             getPages: RouterUtils.pages,
             unknownRoute: GetPage(
               name: RouterUtils.splash,

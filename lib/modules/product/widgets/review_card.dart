@@ -18,8 +18,39 @@ class ReviewCard extends StatelessWidget {
     this.imageUrl,
   });
 
+  DateTime? _tryParseDate(String s) {
+    try {
+      return DateTime.parse(s);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _formatDate(String s) {
+    final dt = _tryParseDate(s);
+    if (dt == null) return s;
+    const months = [
+      'jan',
+      'feb',
+      'mar',
+      'apr',
+      'may',
+      'jun',
+      'jul',
+      'aug',
+      'sep',
+      'oct',
+      'nov',
+      'dec',
+    ];
+    final m = months[dt.month - 1];
+    return '${dt.day} $m ${dt.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final displayedDate = 'Reviewed on ${_formatDate(date)}';
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -50,7 +81,7 @@ class ReviewCard extends StatelessWidget {
                       children: [
                         Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text(
-                          date,
+                          displayedDate,
                           style: TextStyle(color: Colors.grey[600], fontSize: 12),
                         ),
                       ],
@@ -72,10 +103,8 @@ class ReviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(body, style: TextStyle(color: Colors.grey[800], height: 1.4)),
-          const SizedBox(height: 12),
+
+          // media preview (above title)
           if (imageUrl != null && imageUrl!.isNotEmpty)
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -102,6 +131,29 @@ class ReviewCard extends StatelessWidget {
               ),
               child: const Center(child: Icon(Icons.image, color: Colors.grey, size: 40)),
             ),
+
+          const SizedBox(height: 12),
+          Text('Title: $title', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(body, style: TextStyle(color: Colors.grey[800], height: 1.4)),
+          const SizedBox(height: 12),
+
+          // actions (like / dislike)
+          Row(
+            children: [
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.thumb_up_off_alt, size: 20),
+                color: Colors.grey[600],
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.thumb_down_off_alt, size: 20),
+                color: Colors.grey[600],
+              ),
+            ],
+          ),
         ],
       ),
     );
