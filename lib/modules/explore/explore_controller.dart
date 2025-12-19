@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:aavak_egs/data/mock_products.dart';
+import 'package:aavak_egs/models/product_model.dart';
 
 class ExploreController extends GetxController {
   final RxList<Product> products = <Product>[].obs;
@@ -32,8 +33,7 @@ class ExploreController extends GetxController {
 
     final term = q.toLowerCase();
     final filtered = mockProducts.where((p) {
-      return p.title.toLowerCase().contains(term) ||
-          p.brand.toLowerCase().contains(term);
+      return p.title.toLowerCase().contains(term) || p.brand.toLowerCase().contains(term);
     }).toList();
 
     products.assignAll(filtered);

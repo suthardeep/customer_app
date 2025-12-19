@@ -2,13 +2,12 @@ import 'package:aavak_egs/custom/category_card.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/custom/custom_text_field.dart';
 import 'package:aavak_egs/custom/product_card.dart';
-import 'package:aavak_egs/data/mock_categories.dart';
-import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:aavak_egs/services/catalog_service.dart';
 
 class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});
@@ -89,10 +88,7 @@ class HomeScreen extends GetView<HomeController> {
                 child: IconButton(
                   icon: const Icon(Icons.notifications_none, size: 20),
                   onPressed: () {},
-                  constraints: const BoxConstraints(
-                    minWidth: 40,
-                    minHeight: 40,
-                  ),
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
               ),
               const SizedBox(width: 8),
@@ -162,13 +158,8 @@ class HomeScreen extends GetView<HomeController> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 0,
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
               ),
               child: const Text('Shop Now'),
             ),
@@ -187,10 +178,7 @@ class HomeScreen extends GetView<HomeController> {
             Icon(icon, color: iconColor, size: 20),
             const SizedBox(width: 8),
           ],
-          Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -202,10 +190,7 @@ class HomeScreen extends GetView<HomeController> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
         ],
       ),
@@ -218,23 +203,20 @@ class HomeScreen extends GetView<HomeController> {
       child: GridView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
-        itemCount: mockCategories.length,
+        // Use catalog categories to keep indices in sync with CategoryDetail
+        itemCount: CatalogService.instance.getCategories().length,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           childAspectRatio: 1.2,
         ),
         itemBuilder: (context, index) {
-          final category = mockCategories[index];
+          final category = CatalogService.instance.getCategories()[index];
 
           return CategoryCard(
             title: category.name,
             imageUrl: category.imageUrl,
-            icon: category.icon,
             onTap: () {
-              Get.toNamed(
-                RouterUtils.categoryDetail,
-                arguments: {'categories': mockCategories, 'index': index},
-              );
+              Get.toNamed(RouterUtils.categoryDetail, arguments: {'index': index});
             },
           );
         },
@@ -317,6 +299,8 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildTrendingProductsGrid() {
+    final trending = CatalogService.instance.getTrendingProducts();
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -327,12 +311,9 @@ class HomeScreen extends GetView<HomeController> {
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
-      itemCount: mockProducts.length,
+      itemCount: trending.length,
       itemBuilder: (context, index) {
-        return ProductCard(
-          product: mockProducts[index],
-          showDiscountInLine: false,
-        );
+        return ProductCard(product: trending[index], showDiscountInLine: false);
       },
     );
   }
@@ -354,18 +335,23 @@ class HomeScreen extends GetView<HomeController> {
           const SizedBox(height: 12),
           SizedBox(
             height: 310,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: mockProducts.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
-              itemBuilder: (_, index) {
-                return SizedBox(
-                  width: 160,
-                  child: ProductCard(
-                    product: mockProducts[index],
-                    showDiscountInLine: true,
-                  ),
+            child: Builder(
+              builder: (context) {
+                final featured = CatalogService.instance.getFeaturedProducts();
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: featured.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: 12),
+                  itemBuilder: (_, index) {
+                    return SizedBox(
+                      width: 160,
+                      child: ProductCard(
+                        product: featured[index],
+                        showDiscountInLine: true,
+                      ),
+                    );
+                  },
                 );
               },
             ),
@@ -376,5 +362,3 @@ class HomeScreen extends GetView<HomeController> {
     );
   }
 }
-
-// Using global `ProductCard` from `lib/custom/product_card.dart`

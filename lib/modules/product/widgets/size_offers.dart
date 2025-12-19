@@ -32,23 +32,16 @@ class SizeSelector extends StatelessWidget {
                     margin: EdgeInsets.only(
                       right: index == controller.sizes.length - 1 ? 0 : 12,
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       border: Border.all(
                         color: controller.selectedSizeIndex.value == index
-                            ? AppColors.favoriteBlue
-                            : Colors.grey[300]!,
-                        width: controller.selectedSizeIndex.value == index
-                            ? 2
-                            : 1,
+                            ? AppColors.borderBlue
+                            : AppColors.borderEE,
+                        width: controller.selectedSizeIndex.value == index ? 2 : 1,
                       ),
                       borderRadius: BorderRadius.circular(10),
-                      color: controller.selectedSizeIndex.value == index
-                          ? AppColors.chipSelected
-                          : Colors.white,
+                      color: Colors.white,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,9 +51,7 @@ class SizeSelector extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: controller.selectedSizeIndex.value == index
-                                ? AppColors.favoriteBlue
-                                : Colors.black,
+                            color: Colors.black,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -71,20 +62,26 @@ class SizeSelector extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color:
-                                    controller.selectedSizeIndex.value == index
-                                    ? AppColors.favoriteBlue
-                                    : Colors.black,
+                                color: Colors.black,
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'MRP ₹${size['mrp'].toStringAsFixed(2)}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                            Row(
+                              children: [
+                                Text(
+                                  'MRP ',
+                                  style: TextStyle(fontSize: 12, color: AppColors.grayAA),
+                                ),
+                                Text(
+                                  '₹${size['mrp'].toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.grayAA,
+                                    decorationColor: AppColors.grayAA,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -140,10 +137,7 @@ class OffersAffiliateSection extends StatelessWidget {
                 children: controller.offers.map((offer) {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
@@ -166,17 +160,12 @@ class OffersAffiliateSection extends StatelessWidget {
                             children: [
                               Text(
                                 offer['description']!,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 offer['title']!,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[700],
-                                ),
+                                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                               ),
                             ],
                           ),

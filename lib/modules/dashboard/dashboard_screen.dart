@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:aavak_egs/const/asset_const.dart';
 import 'package:aavak_egs/custom/frosted_bottom_bar.dart';
 import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 
 class DashboardScreen extends GetView<DashboardController> {
@@ -59,11 +60,7 @@ class DashboardScreen extends GetView<DashboardController> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SvgPicture.asset(
-                  AssetConst.onlyLogoColorSvg,
-                  height: 20,
-                  width: 20,
-                ),
+                SvgPicture.asset(AssetConst.onlyLogoColorSvg, height: 20, width: 20),
                 const SizedBox(height: 4),
                 const Text(
                   'EGS',
@@ -77,9 +74,7 @@ class DashboardScreen extends GetView<DashboardController> {
             onPressed: null,
             foregroundColor: Colors.black,
             backgroundColor: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xffBABABA)),
-            ),
+            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -95,9 +90,7 @@ class DashboardScreen extends GetView<DashboardController> {
             onPressed: null,
             foregroundColor: Colors.black,
             backgroundColor: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xffBABABA)),
-            ),
+            shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -159,7 +152,13 @@ class DashboardScreen extends GetView<DashboardController> {
                               ),
                             ],
                             currentIndex: controller.currentIndex.value,
-                            onTap: (i) => controller.currentIndex.value = i,
+                            onTap: (i) {
+                              if (i == 1) {
+                                Get.toNamed(RouterUtils.categoryDetail);
+                              } else {
+                                controller.currentIndex.value = i;
+                              }
+                            },
                           ),
                         ),
                       ),

@@ -1,4 +1,4 @@
-import 'package:aavak_egs/data/mock_products.dart';
+import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -31,10 +31,7 @@ class ProductCard extends StatelessWidget {
         onTap:
             onTap ??
             () {
-              Get.toNamed(
-                RouterUtils.productDetail,
-                arguments: {'product': product},
-              );
+              Get.toNamed(RouterUtils.productDetail, arguments: {'product': product});
             },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,9 +71,7 @@ class ProductCard extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.all(
-                  Radius.circular(borderRadius - 1),
-                ),
+                borderRadius: BorderRadius.all(Radius.circular(borderRadius - 1)),
                 child: imageViewer,
               ),
             ).paddingAll(2),
@@ -88,9 +83,7 @@ class ProductCard extends StatelessWidget {
               () => InkWell(
                 onTap: product.isFavorite.toggle,
                 child: Icon(
-                  product.isFavorite.value
-                      ? Icons.favorite
-                      : Icons.favorite_border,
+                  product.isFavorite.value ? Icons.favorite : Icons.favorite_border,
                   size: 25,
                   color: product.isFavorite.value
                       ? AppColors.favoriteBlue
@@ -151,11 +144,7 @@ class ProductCard extends StatelessWidget {
                                 horizontal: 4,
                                 vertical: 4,
                               ),
-                              child: Icon(
-                                Icons.remove,
-                                color: Colors.white,
-                                size: 16,
-                              ),
+                              child: Icon(Icons.remove, color: Colors.white, size: 16),
                             ),
                           ),
                           Container(
@@ -179,11 +168,7 @@ class ProductCard extends StatelessWidget {
                                 horizontal: 4,
                                 vertical: 4,
                               ),
-                              child: Icon(
-                                Icons.add,
-                                color: Colors.white,
-                                size: 16,
-                              ),
+                              child: Icon(Icons.add, color: Colors.white, size: 16),
                             ),
                           ),
                         ],
@@ -217,24 +202,22 @@ class ProductCard extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: Colors.blue),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
-                  Icons.monetization_on,
-                  size: 14,
-                  color: Colors.amber,
-                ),
+                const Icon(Icons.monetization_on, size: 14, color: Colors.amber),
               ],
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            product.brand,
+            product.title,
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
           Text(
-            product.description,
+            product.brand,
             style: Theme.of(context).textTheme.bodySmall,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

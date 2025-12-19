@@ -1,9 +1,10 @@
+import 'package:aavak_egs/models/catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:aavak_egs/data/mock_products.dart';
+import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/subcategory.dart';
 
-import 'package:aavak_egs/data/mock_categories.dart';
+import 'package:aavak_egs/services/catalog_service.dart';
 
 class SubCategoryDetailController extends GetxController {
   final RxString title = ''.obs;
@@ -22,37 +23,48 @@ class SubCategoryDetailController extends GetxController {
         : 'Products';
     final incoming = args != null && args['products'] is List<Product>
         ? (args['products'] as List<Product>)
-        : mockProducts;
-    allProducts.assignAll(incoming);
-    products.assignAll(allProducts);
+        : <Product>[];
+    if (incoming.isNotEmpty) {
+      allProducts.assignAll(incoming);
+      products.assignAll(allProducts);
+    }
 
-    // Load subcategories passed from previous screen, or fall back to mockCategories
+    // Load subcategories passed from previous screen; otherwise derive via CatalogService
     if (args != null && args['subCategories'] is List<SubCategory>) {
       subCategories.assignAll((args['subCategories'] as List<SubCategory>));
     } else {
-      // convert mock categories to subcategory-like items if needed
-      subCategories.assignAll(
-        mockCategories
-            .map(
-              (c) =>
-                  SubCategory(id: c.name, name: c.name, imageUrl: c.imageUrl),
-            )
-            .toList(),
-      );
+      // Try to find a catalog category that contains a subcategory matching the title
+      final cats = CatalogService.instance.getCategories();
+      CatalogCategory? found;
+      for (var c in cats) {
+        if (c.subcategories.any(
+          (s) => s.name.toLowerCase() == title.value.toLowerCase(),
+        )) {
+          found = c;
+          break;
+        }
+      }
+      if (found != null) {
+        subCategories.assignAll(
+          found.subcategories
+              .map((s) => SubCategory(id: s.id, name: s.name, imageUrl: s.imageUrl))
+              .toList(),
+        );
+      }
     }
 
     if (args != null && args['selectedIndex'] is int) {
       selectedIndex.value = args['selectedIndex'] as int;
       // Update title to selected subcategory name if available
-      if (selectedIndex.value >= 0 &&
-          selectedIndex.value < subCategories.length) {
+      if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
         title.value = subCategories[selectedIndex.value].name;
       }
     }
+
+    // No fallback: products should be provided by caller. If none provided, lists remain empty.
     // Ensure selected subcategory is visible in left rail
     Future.delayed(const Duration(milliseconds: 100), () {
-      if (selectedIndex.value >= 0 &&
-          selectedIndex.value < subCategories.length) {
+      if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
         final key = GlobalObjectKey(subCategories[selectedIndex.value].id);
         final ctx = key.currentContext;
         if (ctx != null) {
@@ -84,6 +96,13 @@ class SubCategoryDetailController extends GetxController {
       }
     });
     // In a real app: load products for this subcategory. For demo, keep same list.
+    // Try to load products for this subcategory from CatalogService
+    try {
+      final subId = subCategories[selectedIndex.value].id;
+      final svcProducts = CatalogService.instance.getProductsForSubcategoryId(subId);
+      allProducts.assignAll(svcProducts);
+      products.assignAll(allProducts);
+    } catch (_) {}
   }
 
   void applyFilters(Map<String, dynamic> filters) {
@@ -97,9 +116,7 @@ class SubCategoryDetailController extends GetxController {
       if (brands.isNotEmpty) {
         temp = temp
             .where(
-              (p) =>
-                  brands.contains(p.brand) ||
-                  brands.any((b) => p.brand.contains(b)),
+              (p) => brands.contains(p.brand) || brands.any((b) => p.brand.contains(b)),
             )
             .toList();
       }

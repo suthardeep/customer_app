@@ -1,4 +1,5 @@
 ﻿import 'package:aavak_egs/custom/custom_appbar.dart';
+import 'package:aavak_egs/custom/custom_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/product/product_detail_controller.dart';
@@ -14,10 +15,7 @@ class ProductDetailScreen extends GetView<ProductDetailController> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: SimpleAppBar(
-        titleWidget: const Text(
-          'Product Details',
-          style: TextStyle(color: Colors.black),
-        ),
+        titleWidget: const Text('Product Details', style: TextStyle(color: Colors.black)),
         showBack: true,
         actions: [
           IconButton(
@@ -53,30 +51,16 @@ class ProductDetailScreen extends GetView<ProductDetailController> {
                         const SizedBox(height: 16),
                         const OffersAffiliateSection(),
                         const SizedBox(height: 16),
+                        const BenefitsRow(),
+                        const SizedBox(height: 16),
                         const QuantitySelector(),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed: controller.createAffiliate,
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: AppColors.favoriteBlue,
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            child: const Text(
-                              'Create Affiliate',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.favoriteBlue,
-                              ),
-                            ),
-                          ),
+                        CustomRaisedButton(
+                          onTap: controller.createAffiliate,
+                          text: 'Create Affiliate',
+                          isFilled: false,
+                          bgBorderColor: AppColors.favoriteBlue,
+                          textColor: AppColors.favoriteBlue,
                         ),
                         const SizedBox(height: 16),
                         _buildDeliveryInfo(),
@@ -85,8 +69,8 @@ class ProductDetailScreen extends GetView<ProductDetailController> {
                         const SizedBox(height: 16),
                         const SellerDetailsCard(),
                         const SizedBox(height: 16),
+                        const ProductDetailFeatured(),
                         const ReviewsSection(),
-                        const SizedBox(height: 30),
                       ],
                     ),
                   ),
@@ -105,32 +89,24 @@ class ProductDetailScreen extends GetView<ProductDetailController> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF6C4CE4),
+        color: const Color(0xFFEFDFFC),
+        border: Border.all(color: const Color(0xFFDAA9FF)),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.local_shipping_outlined,
-            size: 20,
-            color: Colors.white,
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Text(
                   'Delivery by Tomorrow',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Pincode 560001 • Bengaluru',
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                  'to 382424, Ahmedabad',
+                  style: TextStyle(color: AppColors.grayAA, fontSize: 12),
                 ),
               ],
             ),
@@ -139,10 +115,7 @@ class ProductDetailScreen extends GetView<ProductDetailController> {
             onPressed: () {},
             child: const Text(
               'Change',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: Color(0xff6F1DAE), fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -183,9 +156,7 @@ class _ColorSelection extends StatelessWidget {
                       color: controller.selectedColorIndex.value == index
                           ? AppColors.favoriteBlue
                           : Colors.grey[300]!,
-                      width: controller.selectedColorIndex.value == index
-                          ? 2
-                          : 1,
+                      width: controller.selectedColorIndex.value == index ? 2 : 1,
                     ),
                     borderRadius: BorderRadius.circular(8),
                     color: Colors.grey[100],

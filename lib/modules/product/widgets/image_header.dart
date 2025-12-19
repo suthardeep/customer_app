@@ -1,3 +1,5 @@
+import 'package:aavak_egs/theme/app_colors.dart';
+import 'package:aavak_egs/utils/extension.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/product/product_detail_controller.dart';
@@ -12,11 +14,9 @@ class ImageCarousel extends StatelessWidget {
     return SizedBox(
       height: 300,
       width: double.infinity,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
+      child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 8.0),
+          Expanded(
             child: PageView.builder(
               controller: controller.pageController,
               itemCount: controller.images.length,
@@ -40,28 +40,24 @@ class ImageCarousel extends StatelessWidget {
               },
             ),
           ),
-          Positioned(
-            bottom: 12,
-            child: Obx(() {
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(controller.images.length, (i) {
-                  final active = controller.currentImageIndex.value == i;
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: active ? 8 : 6,
-                    height: active ? 8 : 6,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? const Color(0xFF5E2FD7)
-                          : Colors.grey[300],
-                      shape: BoxShape.circle,
-                    ),
-                  );
-                }),
-              );
-            }),
-          ),
+          5.g,
+          Obx(() {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(controller.images.length, (i) {
+                final active = controller.currentImageIndex.value == i;
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: active ? 8 : 6,
+                  height: active ? 8 : 6,
+                  decoration: BoxDecoration(
+                    color: active ? const Color(0xFF450074) : AppColors.borderBB,
+                    shape: BoxShape.circle,
+                  ),
+                );
+              }),
+            );
+          }),
         ],
       ),
     );
@@ -86,10 +82,7 @@ class HeaderSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          '1 x 25 Pulls',
-          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-        ),
+        Text('1 x 25 Pulls', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
         const SizedBox(height: 8),
         Obx(
           () => Row(
@@ -103,28 +96,27 @@ class HeaderSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                'MRP ₹${controller.currentMrp.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontSize: 14,
-                  decoration: TextDecoration.lineThrough,
-                  color: Colors.grey[600],
-                ),
+              Row(
+                children: [
+                  Text('MRP ', style: TextStyle(fontSize: 14, color: AppColors.grayAA)),
+                  Text(
+                    '₹${controller.currentMrp.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      decoration: TextDecoration.lineThrough,
+                      decorationColor: AppColors.grayAA,
+                      color: AppColors.grayAA,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.green[50],
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'Save ${controller.discountPercent}%',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.green,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                'Save ₹${controller.discountPercent}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.greenSaveColor,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -138,16 +130,18 @@ class HeaderSection extends StatelessWidget {
                 5,
                 (index) => Icon(
                   index < controller.rating.value.floor()
-                      ? Icons.star
-                      : Icons.star_border,
-                  color: Colors.orange,
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
+                  color: index < controller.rating.value.floor()
+                      ? Colors.orange
+                      : AppColors.grayAA,
                   size: 18,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 '(${controller.totalReviews.value})',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 12, color: AppColors.grayAA),
               ),
             ],
           ),
@@ -156,9 +150,9 @@ class HeaderSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-            color: const Color(0xFFFFF7E6),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: const Color(0xFF9427E8)),
+            color: const Color(0xFFF4E9FD),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -166,8 +160,12 @@ class HeaderSection extends StatelessWidget {
               Icon(Icons.monetization_on, size: 16, color: Colors.amber),
               SizedBox(width: 6),
               Text(
-                '30 coins on this product',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                '30 coins',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xff59178B),
+                ),
               ),
             ],
           ),

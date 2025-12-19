@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/data/mock_products.dart';
+import 'package:aavak_egs/models/product_model.dart';
 
 class ProductDetailController extends GetxController {
   late Product product;
@@ -14,8 +15,8 @@ class ProductDetailController extends GetxController {
   final RxInt selectedColorIndex = 0.obs;
   final RxInt selectedSizeIndex = 0.obs;
   final RxInt quantity = 1.obs;
-  final RxBool isExpanded = false.obs;
-  final RxBool isSellerDetailsExpanded = false.obs;
+  final RxBool isExpanded = true.obs;
+  final RxBool isSellerDetailsExpanded = true.obs;
 
   // Product options
   final List<String> colors = ['White', 'Beige', 'Pink', 'Blue'];
@@ -46,6 +47,8 @@ class ProductDetailController extends GetxController {
   // Sample reviews
   final RxDouble rating = 4.0.obs;
   final RxInt totalReviews = 2154.obs;
+  // Cart state
+  final RxBool inCart = false.obs;
 
   @override
   void onInit() {
@@ -89,6 +92,8 @@ class ProductDetailController extends GetxController {
   void decrementQuantity() {
     if (quantity.value > 1) {
       quantity.value--;
+    } else {
+      inCart.value = false;
     }
   }
 
@@ -101,11 +106,11 @@ class ProductDetailController extends GetxController {
   }
 
   void createAffiliate() {
-    // TODO: Implement affiliate creation logic
     Get.snackbar('Create Affiliate', 'Affiliate link creation coming soon!');
   }
 
   void addToCart() {
+    inCart.value = true;
     Get.snackbar('Added to Cart', '${product.title} added to cart');
   }
 
@@ -115,6 +120,5 @@ class ProductDetailController extends GetxController {
 
   double get currentPrice => sizes[selectedSizeIndex.value]['price'];
   double get currentMrp => sizes[selectedSizeIndex.value]['mrp'];
-  int get discountPercent =>
-      (((currentMrp - currentPrice) / currentMrp) * 100).round();
+  int get discountPercent => (((currentMrp - currentPrice) / currentMrp) * 100).round();
 }

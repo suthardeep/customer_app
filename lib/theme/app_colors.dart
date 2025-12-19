@@ -27,6 +27,7 @@ class AppColors {
   static const Color accentBorder1 = Color(0xFF009ED7);
   static const Color featuredBackground = Color(0xFFF3E5F5);
   static const Color favoriteBlue = Color(0xFF0083B3);
+  static const Color borderBlue = Color(0xFF008CBF);
   static const Color deepTeal = Color(0xFF004F6C);
   static const Color dangerPink = Color(0xFFFF2D55);
   static const Color greyC6 = Color(0xFFC6C6C6);
@@ -35,6 +36,9 @@ class AppColors {
   static const Color bottomBarDanger = Color(0xFFFF3B30);
   static const Color borderF1 = Color(0xFFF1F1F1);
   static const Color borderEE = Color(0xFFEEEEEE);
+  static const Color borderBB = Color(0xFFBBBBBB);
+  static const Color grayAA = Color(0xFFAAAAAA);
+  static const Color greenSaveColor = Color(0xFF00B24D);
   static const Color darkerGreyText = Color(0xFF6D6D6D);
 
   // Light Theme Colors

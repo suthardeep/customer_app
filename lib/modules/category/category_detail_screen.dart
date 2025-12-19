@@ -84,29 +84,31 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
                       },
                     ),
                     const SizedBox(height: 8),
-                    // Products grid
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.75,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
+                    // Products grid (subcategories) — rebuild when subCategories change
+                    Obx(
+                      () => GridView.builder(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.75,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                        itemCount: controller.subCategories.length,
+                        itemBuilder: (context, idx) {
+                          final prod = controller.subCategories[idx];
+                          return Obx(
+                            () => SubCategoryCard(
+                              title: prod.name,
+                              imageUrl: prod.imageUrl,
+                              borderRadius: 12,
+                              isSelected: prod.isSelected.value,
+                              onTap: () => controller.openSubCategory(idx),
+                            ),
+                          );
+                        },
                       ),
-                      itemCount: controller.subCategories.length,
-                      itemBuilder: (context, idx) {
-                        final prod = controller.subCategories[idx];
-                        return Obx(
-                          () => SubCategoryCard(
-                            title: prod.name,
-                            imageUrl: prod.imageUrl,
-                            borderRadius: 12,
-                            isSelected: prod.isSelected.value,
-                            onTap: () => controller.openSubCategory(idx),
-                          ),
-                        );
-                      },
                     ),
                   ],
                 ),
