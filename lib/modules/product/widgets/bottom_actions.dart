@@ -37,8 +37,8 @@ class BottomActions extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '1 unit',
-                              style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                              '${controller.quantity.value} unit',
+                              style: TextStyle(color: AppColors.grayAA, fontSize: 12),
                             ),
                             const SizedBox(height: 6),
                             Row(
@@ -47,6 +47,7 @@ class BottomActions extends StatelessWidget {
                                   '₹${controller.currentPrice.toStringAsFixed(2)}',
                                   style: const TextStyle(
                                     fontSize: 20,
+                                    color: Colors.black,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -55,7 +56,8 @@ class BottomActions extends StatelessWidget {
                                   '₹${controller.currentMrp.toStringAsFixed(2)}',
                                   style: const TextStyle(
                                     fontSize: 14,
-                                    color: Colors.grey,
+                                    color: AppColors.grayAA,
+                                    decorationColor: AppColors.grayAA,
                                     decoration: TextDecoration.lineThrough,
                                   ),
                                 ),
