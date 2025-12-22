@@ -1,5 +1,6 @@
 ﻿import 'package:aavak_egs/custom/custom_appbar.dart';
 import 'package:aavak_egs/custom/custom_button.dart';
+import 'package:aavak_egs/widgets/wishlist_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/product/product_detail_controller.dart';
@@ -18,11 +19,7 @@ class ProductDetailScreen extends GetView<ProductDetailController> {
         titleWidget: const Text('Product Details', style: TextStyle(color: Colors.black)),
         showBack: true,
         actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.favorite_border),
-            color: Colors.black,
-          ),
+          WishlistButton(productId: controller.product.id, size: 28),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.share),

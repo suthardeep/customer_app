@@ -7,6 +7,7 @@ import 'package:aavak_egs/utils/router_utils.dart';
 class SplashController extends GetxController with GetTickerProviderStateMixin {
   final DeepLinkService _deepLinkService = DeepLinkService();
   final isHandlingDeepLink = false.obs;
+  final isOpenedFromDeepLink = false.obs;
 
   late AnimationController logoAnimationController;
   late AnimationController textAnimationController;
@@ -95,13 +96,31 @@ class SplashController extends GetxController with GetTickerProviderStateMixin {
       // bring the user to the login flow as other controllers do.
       Get.offAllNamed(RouterUtils.login);
     };
+
+    // Detect if the app was opened from an initial deep link so we can
+    // skip long splash animations and proceed faster.
+    _deepLinkService
+        .getInitialLink()
+        .then((uri) {
+          if (uri != null) {
+            isOpenedFromDeepLink.value = true;
+            print('SplashController: App opened from deep link: $uri');
+          }
+        })
+        .catchError((e) {});
   }
 
   Future<void> _checkLoginStatus() async {
     print('SplashScreen: Starting login status check...');
 
     // Wait for animation to complete (minimum 2 seconds for full sequence)
-    await Future.delayed(const Duration(milliseconds: 2000));
+    // If the app was opened from a deep link, skip the wait so processing
+    // can begin immediately and navigation isn't delayed by the animation.
+    if (!isOpenedFromDeepLink.value) {
+      await Future.delayed(const Duration(milliseconds: 2000));
+    } else {
+      print('SplashScreen: Skipping animation wait because app opened from deep link');
+    }
 
     // First, check for initial deep link (when app opens from terminated state)
     // This must complete before checking login status
