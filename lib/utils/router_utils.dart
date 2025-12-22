@@ -17,6 +17,7 @@ import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
 import 'package:aavak_egs/modules/dashboard/dashboard_screen.dart';
 import 'package:aavak_egs/modules/splash/splash_controller.dart';
 import 'package:aavak_egs/modules/splash/splash_screen.dart';
+import 'package:aavak_egs/modules/no_connection/no_connection_screen.dart';
 
 import 'package:aavak_egs/modules/category/category_detail_screen.dart';
 import 'package:aavak_egs/modules/category/subcategory_detail_screen.dart';
@@ -45,6 +46,7 @@ class RouterUtils {
   static String get categoryDetail => "/category_detail";
   static String get subCategoryDetail => "/subcategory_detail";
   static String get productDetail => "/product_detail";
+  static String get noConnection => "/no_connection";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -113,6 +115,7 @@ class RouterUtils {
         () => Get.lazyPut(() => ProductDetailController()),
       ),
     ),
+    GetPage(name: noConnection, page: () => const NoConnectionScreen()),
     // Add more routes as needed
     // GetPage(
     //   name: profile,

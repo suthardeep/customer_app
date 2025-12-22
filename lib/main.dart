@@ -10,12 +10,19 @@ import 'package:aavak_egs/utils/dilaog_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/modules/splash/splash_screen.dart';
 import 'package:toastification/toastification.dart';
+import 'package:aavak_egs/services/connectivity_service.dart';
+import 'package:aavak_egs/modules/no_connection/no_connection_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
     await AppUtils.initDependency();
+
+    // Initialize connectivity service early so UI can react to offline state
+    await Get.putAsync<ConnectivityService>(
+      () async => await ConnectivityService().init(),
+    );
 
     // Don't initialize deep links here - let SplashScreen handle it
     WidgetsFlutterBinding.ensureInitialized().addPostFrameCallback((_) async {
@@ -53,7 +60,9 @@ class MyApp extends StatelessWidget {
       final ThemeController themeController = Get.put(ThemeController());
       return ToastificationWrapper(
         child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(1)),
           child: GetMaterialApp(
             title: 'Aavak EGS',
             theme: AppTheme.lightTheme,
@@ -75,14 +84,30 @@ class MyApp extends StatelessWidget {
             ),
             navigatorObservers: [AppRouteObserver()],
             builder: (context, child) {
-              // Add error boundary for better crash handling
+              // Add error boundary for better crash handling and show no-connection overlay
               if (child == null) {
                 return const SizedBox.shrink();
               }
-              return MediaQuery(
-                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1)),
-                child: child,
-              );
+
+              final conn = Get.find<ConnectivityService>();
+              return Obx(() {
+                final base = MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(1));
+                return Stack(
+                  children: [
+                    MediaQuery(data: base, child: child),
+                    if (!conn.isConnected.value)
+                      Positioned.fill(
+                        child: NoConnectionScreen(
+                          onRetry: () async {
+                            await conn.checkNow();
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              });
             },
           ),
         ),
