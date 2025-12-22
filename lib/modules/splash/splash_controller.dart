@@ -4,8 +4,7 @@ import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 
-class SplashController extends GetxController
-    with GetTickerProviderStateMixin {
+class SplashController extends GetxController with GetTickerProviderStateMixin {
   final DeepLinkService _deepLinkService = DeepLinkService();
   final isHandlingDeepLink = false.obs;
 
@@ -40,45 +39,40 @@ class SplashController extends GetxController
     );
 
     // Logo scale: 0 to 1
-    logoScale = Tween<double>(begin: 0.0, end: 0.8).animate(
-      CurvedAnimation(parent: logoAnimationController, curve: Curves.easeOut),
-    );
+    logoScale = Tween<double>(
+      begin: 0.0,
+      end: 0.8,
+    ).animate(CurvedAnimation(parent: logoAnimationController, curve: Curves.easeOut));
 
     // Logo rotation: 0 to 2 radians (360 degrees)
-    logoRotation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: logoAnimationController, curve: Curves.easeOut),
-    );
+    logoRotation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: logoAnimationController, curve: Curves.easeOut));
 
     // Logo position: center (0, 0) to left (-0.3, 0) when text animation starts
-    logoPosition =
-        Tween<Offset>(begin: Offset.zero, end: const Offset(-0.8, 0)).animate(
-      CurvedAnimation(
-        parent: textAnimationController,
-        curve: Curves.easeOut,
-      ),
-    );
+    logoPosition = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(-0.8, 0),
+    ).animate(CurvedAnimation(parent: textAnimationController, curve: Curves.easeOut));
 
     // Logo opacity: 1 to 0 (fades out when text appears)
-    logoOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(
-      CurvedAnimation(
-        parent: textAnimationController,
-        curve: Curves.easeOut,
-      ),
-    );
+    logoOpacity = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(CurvedAnimation(parent: textAnimationController, curve: Curves.easeOut));
 
     // Text slide: from right (1.0, 0) to left (0, 0)
-    textSlide = Tween<Offset>(begin: const Offset(-1.0, 0), end: const Offset(0, 0))
-        .animate(
-      CurvedAnimation(
-        parent: textAnimationController,
-        curve: Curves.easeOut,
-      ),
-    );
+    textSlide = Tween<Offset>(
+      begin: const Offset(-1.0, 0),
+      end: const Offset(0, 0),
+    ).animate(CurvedAnimation(parent: textAnimationController, curve: Curves.easeOut));
 
     // Text opacity: 0 to 1
-    textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: textAnimationController, curve: Curves.easeOut),
-    );
+    textOpacity = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: textAnimationController, curve: Curves.easeOut));
 
     // Start logo animation
     logoAnimationController.forward();
@@ -95,8 +89,11 @@ class SplashController extends GetxController
 
     // Set navigation callback
     _deepLinkService.onNavigateToLogin = () {
+      // Mark that a deep-link login navigation is in progress
       isHandlingDeepLink.value = true;
-      Get.offAllNamed(RouterUtils.onboarding);
+      // Navigate to the login route (not onboarding) so Invest login requests
+      // bring the user to the login flow as other controllers do.
+      Get.offAllNamed(RouterUtils.login);
     };
   }
 
@@ -123,9 +120,7 @@ class SplashController extends GetxController
             _deepLinkService.isProcessingDeepLink || isHandlingDeepLink.value;
 
         if (!stillProcessing) {
-          print(
-            'SplashScreen: Deep link processing completed after ${i * 50}ms',
-          );
+          print('SplashScreen: Deep link processing completed after ${i * 50}ms');
           break;
         }
 
@@ -147,9 +142,7 @@ class SplashController extends GetxController
 
     // Final check before navigation
     if (_deepLinkService.isProcessingDeepLink || isHandlingDeepLink.value) {
-      print(
-        'SplashScreen: Deep link handling in progress, skipping navigation',
-      );
+      print('SplashScreen: Deep link handling in progress, skipping navigation');
       return;
     }
 

@@ -1,3 +1,4 @@
+import 'package:aavak_egs/modules/splash/splash_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -60,9 +61,7 @@ class MyApp extends StatelessWidget {
       final ThemeController themeController = Get.put(ThemeController());
       return ToastificationWrapper(
         child: MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(1)),
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1)),
           child: GetMaterialApp(
             title: 'Aavak EGS',
             theme: AppTheme.lightTheme,
@@ -76,6 +75,7 @@ class MyApp extends StatelessWidget {
             unknownRoute: GetPage(
               name: RouterUtils.splash,
               page: () => const SplashScreen(),
+              binding: BindingsBuilder(() => Get.lazyPut(() => SplashController())),
             ),
             enableLog: false,
             logWriterCallback: null,

@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:get/get.dart';
+import 'package:aavak_egs/widgets/wishlist_button.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -79,18 +80,7 @@ class ProductCard extends StatelessWidget {
           Positioned(
             top: 8,
             right: 8,
-            child: Obx(
-              () => InkWell(
-                onTap: product.isFavorite.toggle,
-                child: Icon(
-                  product.isFavorite.value ? Icons.favorite : Icons.favorite_border,
-                  size: 25,
-                  color: product.isFavorite.value
-                      ? AppColors.favoriteBlue
-                      : AppColors.greyC6,
-                ),
-              ),
-            ),
+            child: WishlistButton(productId: product.id, size: 28),
           ),
           Positioned(
             bottom: 0,

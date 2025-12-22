@@ -1,6 +1,7 @@
 import 'package:aavak_egs/custom/category_card.dart';
 import 'package:aavak_egs/custom/custom_appbar.dart';
 import 'package:aavak_egs/custom/filter_bar.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/category/category_detail_controller.dart';
@@ -20,6 +21,13 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
 
           showBack: true,
           actions: [
+            IconButton(
+              onPressed: () {
+                Get.toNamed(RouterUtils.wishlist);
+              },
+              icon: Icon(Icons.favorite_border_rounded),
+              color: Colors.black,
+            ),
             IconButton(
               onPressed: () {},
               icon: const Icon(Icons.search),

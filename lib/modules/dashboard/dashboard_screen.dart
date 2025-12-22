@@ -87,7 +87,7 @@ class DashboardScreen extends GetView<DashboardController> {
           ),
           FloatingActionButton(
             heroTag: null,
-            onPressed: null,
+            onPressed: controller.sendDataToInvest,
             foregroundColor: Colors.black,
             backgroundColor: Colors.white,
             shape: const CircleBorder(side: BorderSide(color: Color(0xffBABABA))),

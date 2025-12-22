@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/models/product_model.dart';
 
@@ -106,16 +107,22 @@ class ProductDetailController extends GetxController {
   }
 
   void createAffiliate() {
-    Get.snackbar('Create Affiliate', 'Affiliate link creation coming soon!');
+    SnackBarUtils.showSimple(
+      title: 'Create Affiliate',
+      message: 'Affiliate link creation coming soon!',
+    );
   }
 
   void addToCart() {
     inCart.value = true;
-    Get.snackbar('Added to Cart', '${product.title} added to cart');
+    SnackBarUtils.showSimple(
+      title: 'Added to Cart',
+      message: '${product.title} added to cart',
+    );
   }
 
   void buyNow() {
-    Get.snackbar('Buy Now', 'Proceeding to checkout...');
+    SnackBarUtils.showSimple(title: 'Buy Now', message: 'Proceeding to checkout...');
   }
 
   double get currentPrice => sizes[selectedSizeIndex.value]['price'];

@@ -23,6 +23,9 @@ import 'package:aavak_egs/modules/category/category_detail_screen.dart';
 import 'package:aavak_egs/modules/category/subcategory_detail_screen.dart';
 import 'package:aavak_egs/modules/product/product_detail_screen.dart';
 import 'package:aavak_egs/modules/product/product_detail_controller.dart';
+import 'package:aavak_egs/modules/wishlist/wishlist_screen.dart';
+import 'package:aavak_egs/modules/wishlist/wishlist_controller.dart';
+import 'package:aavak_egs/modules/wishlist/wishlist_detail_screen.dart';
 
 class RouterUtils {
   RouterUtils._();
@@ -47,6 +50,8 @@ class RouterUtils {
   static String get subCategoryDetail => "/subcategory_detail";
   static String get productDetail => "/product_detail";
   static String get noConnection => "/no_connection";
+  static String get wishlist => "/wishlist";
+  static String get wishlistDetail => "/wishlist_detail";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -96,24 +101,36 @@ class RouterUtils {
     GetPage(
       name: categoryDetail,
       page: () => const CategoryDetailScreen(),
-      binding: BindingsBuilder(
-        () => Get.lazyPut(() => CategoryDetailController()),
-      ),
+      binding: BindingsBuilder(() => Get.lazyPut(() => CategoryDetailController())),
       // Controller is injected in the screen using Get.put with arguments
     ),
     GetPage(
       name: subCategoryDetail,
       page: () => const SubCategoryDetailScreen(),
-      binding: BindingsBuilder(
-        () => Get.lazyPut(() => SubCategoryDetailController()),
-      ),
+      binding: BindingsBuilder(() => Get.lazyPut(() => SubCategoryDetailController())),
     ),
     GetPage(
       name: productDetail,
       page: () => const ProductDetailScreen(),
-      binding: BindingsBuilder(
-        () => Get.lazyPut(() => ProductDetailController()),
-      ),
+      binding: BindingsBuilder(() => Get.lazyPut(() => ProductDetailController())),
+    ),
+    GetPage(
+      name: wishlist,
+      page: () => const WishlistScreen(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<WishlistController>()) {
+          Get.put(WishlistController(), permanent: true);
+        }
+      }),
+    ),
+    GetPage(
+      name: wishlistDetail,
+      page: () => const WishlistDetailScreen(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<WishlistController>()) {
+          Get.put(WishlistController(), permanent: true);
+        }
+      }),
     ),
     GetPage(name: noConnection, page: () => const NoConnectionScreen()),
     // Add more routes as needed

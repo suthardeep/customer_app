@@ -1,6 +1,7 @@
 import 'package:aavak_egs/custom/category_card.dart';
 import 'package:aavak_egs/custom/custom_appbar.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/custom/filter_bar.dart';
@@ -17,12 +18,16 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: SimpleAppBar(
-          titleWidget: Text(
-            "All Products",
-            style: const TextStyle(color: Colors.black),
-          ),
+          titleWidget: Text("All Products", style: const TextStyle(color: Colors.black)),
           showBack: true,
           actions: [
+            IconButton(
+              onPressed: () {
+                Get.toNamed(RouterUtils.wishlist);
+              },
+              icon: Icon(Icons.favorite_border_rounded),
+              color: Colors.black,
+            ),
             IconButton(
               onPressed: () {},
               icon: const Icon(Icons.search),
@@ -36,9 +41,7 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
             Container(
               width: 100,
               decoration: BoxDecoration(
-                borderRadius: const BorderRadius.horizontal(
-                  right: Radius.circular(12),
-                ),
+                borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
                 color: AppColors.leftRailBackground,
               ),
               child: Obx(
@@ -80,9 +83,7 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                       ),
                     ),
                     // Filter bar
-                    FilterBar(
-                      onApply: (filters) => controller.applyFilters(filters),
-                    ),
+                    FilterBar(onApply: (filters) => controller.applyFilters(filters)),
                     const SizedBox(height: 8),
                     // Products grid
                     Obx(() {
@@ -90,13 +91,12 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                       return GridView.builder(
                         shrinkWrap: true,
                         physics: NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              childAspectRatio: 0.43,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                            ),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.43,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
                         itemCount: products.length,
                         itemBuilder: (context, index) {
                           return ProductCard(product: products[index]);

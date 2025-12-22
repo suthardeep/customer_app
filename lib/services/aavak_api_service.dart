@@ -100,8 +100,6 @@ class AavakEgsApiService {
 
   // Get FCM token - This should be implemented with Firebase Cloud Messaging
   static Future<String> getFcmToken() async {
-    // TODO: Implement actual FCM token retrieval using firebase_messaging
-    // Example: return await FirebaseMessaging.instance.getToken() ?? '';
     return '';
   }
 

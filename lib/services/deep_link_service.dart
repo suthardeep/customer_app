@@ -78,8 +78,10 @@ class DeepLinkService {
         } catch (e) {
           // Handle any errors during processing
         } finally {
-          // Keep processing flag true for a bit to prevent immediate navigation
-          // It will be reset by the normal flow
+          // Reset processing flag after a short delay so Splash can continue if needed
+          Future.delayed(const Duration(milliseconds: 300), () {
+            _isProcessing = false;
+          });
         }
 
         return true; // Deep link was found and processed
@@ -147,24 +149,34 @@ class DeepLinkService {
       final isLoggedIn = await AuthService.isLoggedIn();
 
       if (isLoggedIn) {
-        // User is logged in - refresh token and send hashToken
-
         final refreshTokenValue = await AuthService.getRefreshToken();
+
         if (refreshTokenValue == null || refreshTokenValue.isEmpty) {
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
           return;
         }
 
-        // Refresh token - this updates access and refresh tokens
-        final refreshSuccess = await AavakEgsApiService.refreshTokenIfNeeded();
+        // Try refreshing tokens silently with a couple of attempts before falling back
+        bool refreshSuccess = false;
+        const int refreshAttempts = 2;
+        for (int attempt = 1; attempt <= refreshAttempts; attempt++) {
+          try {
+            refreshSuccess = await AavakEgsApiService.refreshTokenIfNeeded();
+          } catch (e) {
+            refreshSuccess = false;
+          }
+          if (refreshSuccess) break;
+          // Small delay before retrying
+          if (attempt < refreshAttempts)
+            await Future.delayed(const Duration(milliseconds: 300));
+        }
         if (!refreshSuccess) {
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
           return;
         }
 
-        // Get hashToken from profile API (refresh token API doesn't return hashToken)
         final accessToken = await AuthService.getAccessToken();
         if (accessToken == null) {
           await AuthService.setPendingLoginRequest(true);
@@ -172,43 +184,43 @@ class DeepLinkService {
           return;
         }
 
-        final profileResponse = await AavakEgsApiService.getProfile(accessToken);
         String? hashToken;
+        const int profileAttempts = 2;
+        bool gotProfile = false;
+        for (int attempt = 1; attempt <= profileAttempts; attempt++) {
+          try {
+            final profileResponse = await AavakEgsApiService.getProfile(accessToken);
+            if (profileResponse.isSuccess && profileResponse.data != null) {
+              hashToken = profileResponse.data!.hashToken;
+              gotProfile = true;
+              if (hashToken != null && hashToken.isNotEmpty) {
+                final refreshToken = await AuthService.getRefreshToken() ?? '';
+                await AuthService.saveTokens(
+                  accessToken: accessToken,
+                  refreshToken: refreshToken,
+                  hashToken: hashToken,
+                );
+              }
+              break;
+            }
+          } catch (e) {}
+          if (attempt < profileAttempts)
+            await Future.delayed(const Duration(milliseconds: 300));
+        }
 
-        if (profileResponse.isSuccess && profileResponse.data != null) {
-          // ProfileResponse model includes hashToken field - use it
-          hashToken = profileResponse.data!.hashToken;
-
-          if (hashToken != null && hashToken.isNotEmpty) {
-            // Update hashToken in storage
-            final refreshToken = await AuthService.getRefreshToken() ?? '';
-            await AuthService.saveTokens(
-              accessToken: accessToken,
-              refreshToken: refreshToken,
-              hashToken: hashToken,
-            );
-          } else {
-            // Fallback to stored hashToken
-            hashToken = await AuthService.getHashToken();
-          }
-        } else {
-          // Fallback to stored hashToken
+        if (!gotProfile) {
           hashToken = await AuthService.getHashToken();
         }
 
         if (hashToken != null && hashToken.isNotEmpty) {
-          // Send to Invest - this will close the app
           await _sendTokenToInvest(hashToken);
-          // App will close after sending, so no navigation needed
         } else {
           await AuthService.setPendingLoginRequest(true);
           _navigateToLogin();
         }
       } else {
-        // User is not logged in - set pending flag and navigate to login
         await AuthService.setPendingLoginRequest(true);
 
-        // Show snackbar only if we can (might not be available during splash)
         try {
           SnackBarUtils.showSimple(
             title: 'Login Request',
@@ -220,7 +232,6 @@ class DeepLinkService {
         _navigateToLogin();
       }
     } catch (e) {
-      // On error, navigate to login as fallback
       await AuthService.setPendingLoginRequest(true);
       _navigateToLogin();
     }

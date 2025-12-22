@@ -8,6 +8,7 @@ class SplashScreen extends GetView<SplashController> {
 
   @override
   Widget build(BuildContext context) {
+    Get.put<SplashController>(SplashController());
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(

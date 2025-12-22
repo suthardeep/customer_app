@@ -19,7 +19,7 @@ class NoConnectionScreen extends StatelessWidget {
               children: [
                 SvgPicture.asset(
                   'assets/svgs/check_internet.svg',
-                  width: Get.size.width * 0.6,
+                  width: Get.size.width * 0.9,
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
@@ -28,10 +28,7 @@ class NoConnectionScreen extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onRetry ?? () {},
                     icon: const Icon(Icons.refresh, color: Colors.black),
-                    label: const Text(
-                      'Retry',
-                      style: TextStyle(color: Colors.black),
-                    ),
+                    label: const Text('Retry', style: TextStyle(color: Colors.black)),
                     style: OutlinedButton.styleFrom(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
