@@ -11,6 +11,7 @@ class WishlistDetailScreen extends GetView<WishlistController> {
   Widget build(BuildContext context) {
     final ctrl = controller;
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: SimpleAppBar(title: 'Personal wishlist', showBack: true),
       body: Obx(() {
         final args = Get.arguments as Map<String, dynamic>?;

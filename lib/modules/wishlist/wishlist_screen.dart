@@ -13,84 +13,123 @@ class WishlistScreen extends GetView<WishlistController> {
         ? Get.find<WishlistController>()
         : Get.put(WishlistController(), permanent: true);
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: SimpleAppBar(title: 'Wishlist', showBack: true),
       body: Obx(() {
         final lists = ctrl.wishlists;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 180,
-                child: GridView.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                  ),
-                  itemBuilder: (context, index) {
-                    final w = lists[index];
-                    return GestureDetector(
-                      onTap: () {
-                        Get.toNamed(
-                          RouterUtils.wishlistDetail,
-                          arguments: {'wishlistId': w.id},
-                        );
-                      },
-                      child: Container(
-                        width: 220,
-                        margin: const EdgeInsets.only(right: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color: index == 0
-                              ? const LinearGradient(
-                                  colors: [Color(0xFF6C3BFF), Color(0xFFFF6AD5)],
-                                ).colors.first
-                              : Colors.white,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
-                              blurRadius: 6,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.75,
+                ),
+                itemBuilder: (context, index) {
+                  final w = lists[index];
+                  return GestureDetector(
+                    onTap: () {
+                      Get.toNamed(
+                        RouterUtils.wishlistDetail,
+                        arguments: {'wishlistId': w.id},
+                      );
+                    },
+                    child: Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      color: Colors.white,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Text(
-                              w.title,
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            GridView.count(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 6,
+                              crossAxisSpacing: 6,
+                              childAspectRatio: 1,
+                              padding: EdgeInsets.zero,
+                              children: List.generate(4, (i) {
+                                final pid = i < w.productIds.length
+                                    ? w.productIds[i]
+                                    : null;
+                                final prod = pid != null
+                                    ? ctrl.products.firstWhere(
+                                        (p) => p.id == pid,
+                                        orElse: () => ctrl.products.first,
+                                      )
+                                    : null;
+                                if (prod != null) {
+                                  return ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.network(
+                                      prod.imageUrl,
+
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, e, s) =>
+                                          Container(color: Colors.grey[200]),
+                                    ),
+                                  );
+                                }
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[200],
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                );
+                              }),
                             ),
-                            const SizedBox(height: 6),
-                            Obx(
-                              () => Text(
-                                '${w.productIds.length} items',
-                                style: const TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 12,
+                            const SizedBox(height: 8),
+                            // fixed title area to avoid Expanded overflow
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  w.title,
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
+                                const SizedBox(height: 6),
+                                Obx(
+                                  () => Text(
+                                    '${w.productIds.length} items',
+                                    style: const TextStyle(
+                                      color: Colors.black54,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                    );
-                  },
-                  itemCount: lists.length,
-                ),
+                    ),
+                  );
+                },
+                itemCount: lists.length,
               ),
             ],
           ),
         );
       }),
-      backgroundColor: Colors.white,
     );
   }
 }
