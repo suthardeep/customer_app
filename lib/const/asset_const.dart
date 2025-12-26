@@ -18,4 +18,8 @@ class AssetConst {
   static const compassIcon = "${_svgs}compass_icon.svg";
   static const menuIcon = "${_svgs}menu_icon.svg";
   static const homeIcon = "${_svgs}home_icon.svg";
+  static const notificationIcon = "${_svgs}notification.svg";
+  static const aavakCoin = "${_image}aavak_coin.png";
+  static const aavakCoinProduct = "${_image}aavak_coin_product.png";
+  static const applyCoupon = "${_image}apply_coupon.png";
 }

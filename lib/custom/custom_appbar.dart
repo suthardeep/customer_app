@@ -1,66 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:aavak_egs/custom/custom_text.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:get/utils.dart';
 
-class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
-  final String title;
-  final bool showDrawer;
-  final List<Widget> actions;
-
-  const CustomAppbar({
-    super.key,
-    required this.title,
-    this.showDrawer = true,
-    this.actions = const [],
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      backgroundColor: AppColors.screenBackground,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      centerTitle: false,
-      titleSpacing: 0,
-      title: CustomText(
-        text: title,
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        color: Colors.white,
-      ),
-      leading: showDrawer
-          ? Builder(
-              builder: (context) {
-                return IconButton(
-                  icon: const Icon(Icons.menu),
-                  onPressed: () {
-                    Scaffold.of(context).openDrawer();
-                  },
-                );
-              },
-            )
-          : null,
-      actions: actions,
-      bottom: PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.darkDivider, width: 1)),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Size get preferredSize => Size(double.infinity, kToolbarHeight);
-}
-
-/// A lightweight white AppBar used across product/category screens.
 class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final Widget? titleWidget;
   final bool showBack;
+  final bool showBottomDivider;
   final List<Widget> actions;
 
   const SimpleAppBar({
@@ -68,6 +14,7 @@ class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.title,
     this.titleWidget,
     this.showBack = false,
+    this.showBottomDivider = false,
     this.actions = const [],
   });
 
@@ -95,6 +42,15 @@ class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
               ? Text(title!, style: const TextStyle(color: Colors.black))
               : null),
       actions: actions,
+      bottom: showBottomDivider
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Container(
+                color: AppColors.borderEE,
+                height: 1,
+              ).paddingSymmetric(vertical: 5),
+            )
+          : null,
     );
   }
 

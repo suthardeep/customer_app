@@ -1,4 +1,6 @@
+import 'package:aavak_egs/const/asset_const.dart';
 import 'package:aavak_egs/custom/category_card.dart';
+import 'package:aavak_egs/custom/coin_balance_badge.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/custom/custom_text_field.dart';
 import 'package:aavak_egs/custom/product_card.dart';
@@ -6,6 +8,7 @@ import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/services/catalog_service.dart';
 
@@ -54,28 +57,43 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildHeader() {
-    return Padding(
+    return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: const [
-                  Text(
-                    'Home',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                  ),
-                  Icon(Icons.keyboard_arrow_down, size: 20),
-                ],
-              ),
-              const Text(
-                'Cricket Bungalow, Bhopal',
-                style: TextStyle(color: Colors.grey, fontSize: 12),
-              ),
-            ],
+          // Make the location header tappable to open the location bottom sheet
+          InkWell(
+            onTap: controller.openLocationBottomSheet,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: const [
+                    Text(
+                      'Home',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                    Icon(Icons.keyboard_arrow_down, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Obx(() {
+                  if (controller.addresses.isEmpty) {
+                    return const Text(
+                      'Location not set',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    );
+                  }
+                  final a = controller.addresses[controller.selectedAddressIndex.value];
+                  final short = '${a.displayLine.split(',').first}, ${a.city}';
+                  return Text(
+                    short,
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  );
+                }),
+              ],
+            ),
           ),
           Row(
             children: [
@@ -86,17 +104,20 @@ class HomeScreen extends GetView<HomeController> {
                   border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: IconButton(
-                  icon: const Icon(Icons.notifications_none, size: 20),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  icon: SvgPicture.asset(
+                    AssetConst.notificationIcon,
+                    width: 20,
+                    height: 20,
+                    colorFilter: const ColorFilter.mode(Colors.black, BlendMode.srcIn),
+                  ),
                   onPressed: () {},
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
               ),
               const SizedBox(width: 8),
-              const CircleAvatar(
-                backgroundColor: Colors.orangeAccent,
-                radius: 18,
-                child: Icon(Icons.person, color: Colors.white, size: 20),
-              ),
+              CoinBalanceBadge(label: '120', coinSize: 40, showGoldenBottom: true),
               IconButton(
                 icon: const Icon(Icons.logout, color: Colors.black),
                 onPressed: controller.logout,

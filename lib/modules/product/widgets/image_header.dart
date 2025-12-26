@@ -1,3 +1,4 @@
+import 'package:aavak_egs/custom/aavak_coin.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:flutter/material.dart';
@@ -157,7 +158,7 @@ class HeaderSection extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: const [
-              Icon(Icons.monetization_on, size: 16, color: Colors.amber),
+              AavakCoin(size: 16),
               SizedBox(width: 6),
               Text(
                 '30 coins',

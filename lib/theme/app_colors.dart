@@ -40,6 +40,7 @@ class AppColors {
   static const Color grayAA = Color(0xFFAAAAAA);
   static const Color greenSaveColor = Color(0xFF00B24D);
   static const Color darkerGreyText = Color(0xFF6D6D6D);
+  static const Color grey51 = Color(0xFF515151);
 
   // Light Theme Colors
   static const Color lightBackground = Color(0xFFFAFAFA);

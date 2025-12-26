@@ -9,6 +9,8 @@ import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
 import 'package:aavak_egs/models/profile_response.dart';
+import 'package:aavak_egs/models/address_model.dart';
+import 'package:aavak_egs/widgets/location_bottom_sheet.dart';
 
 class HomeController extends GetxController {
   final phoneNumber = ''.obs;
@@ -17,6 +19,33 @@ class HomeController extends GetxController {
   final responseFromInvest = ''.obs;
   final selectedCategoryIndex = 0.obs;
   final DeepLinkService _deepLinkService = DeepLinkService();
+  // Mock address data used by the location bottom sheet
+  final addresses = <AddressModel>[
+    AddressModel(
+      id: 'addr_1',
+      name: 'John Deo',
+      house: '104, Ashirwad Paras',
+      street: 'Corporate Road, Opp Prahalad Nagar Garden, Bh Sales India, Prahlad Nagar',
+      city: 'Ahmedabad',
+      state: 'Gujarat',
+      pincode: '380015',
+      mobileNumber: '9876543210',
+      contactNumber: '9876543210',
+    ),
+    AddressModel(
+      id: 'addr_2',
+      name: 'Sordan Smith',
+      house: '25',
+      street: 'Green Valley Lane, Near Sunset Park, City Center',
+      city: 'Springfield',
+      state: 'Illinois',
+      pincode: '62704',
+      mobileNumber: '1234567890',
+      contactNumber: '1234567890',
+    ),
+  ].obs;
+
+  final selectedAddressIndex = 0.obs;
 
   @override
   void onInit() {
@@ -27,6 +56,31 @@ class HomeController extends GetxController {
 
   void selectCategory(int index) {
     selectedCategoryIndex.value = index;
+  }
+
+  void selectAddress(int index) {
+    selectedAddressIndex.value = index;
+  }
+
+  void openLocationBottomSheet() {
+    Get.bottomSheet(
+      const LocationBottomSheet(),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  // Add a new address to the list
+  void addAddress(AddressModel model) {
+    addresses.add(model);
+    selectedAddressIndex.value = addresses.length - 1;
+  }
+
+  // Update an existing address at index
+  void updateAddress(int index, AddressModel model) {
+    if (index >= 0 && index < addresses.length) {
+      addresses[index] = model;
+    }
   }
 
   void _initDeepLinks() {

@@ -26,6 +26,7 @@ import 'package:aavak_egs/modules/product/product_detail_controller.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_screen.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_controller.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_detail_screen.dart';
+import 'package:aavak_egs/modules/cart/cart_screen.dart';
 
 class RouterUtils {
   RouterUtils._();
@@ -52,6 +53,7 @@ class RouterUtils {
   static String get noConnection => "/no_connection";
   static String get wishlist => "/wishlist";
   static String get wishlistDetail => "/wishlist_detail";
+  static String get cart => "/cart";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -133,6 +135,7 @@ class RouterUtils {
       }),
     ),
     GetPage(name: noConnection, page: () => const NoConnectionScreen()),
+    GetPage(name: cart, page: () => const CartScreen()),
     // Add more routes as needed
     // GetPage(
     //   name: profile,

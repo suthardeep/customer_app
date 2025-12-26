@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:aavak_egs/const/asset_const.dart';
 import 'package:aavak_egs/custom/frosted_bottom_bar.dart';
 import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
+import 'package:aavak_egs/services/cart_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 
@@ -121,18 +122,19 @@ class DashboardScreen extends GetView<DashboardController> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Obx(
-                        () => Expanded(
+                      Obx(() {
+                        final cartCount = CartService.instance.badgeCount.value;
+                        return Expanded(
                           child: FrostedBottomBar(
                             margin: EdgeInsets.zero,
-                            items: const [
-                              FrostedBottomBarItem(
+                            items: [
+                              const FrostedBottomBarItem(
                                 icon: Icons.home_outlined,
                                 iconSvg: AssetConst.homeIcon,
                                 activeIcon: Icons.home,
                                 label: 'Home',
                               ),
-                              FrostedBottomBarItem(
+                              const FrostedBottomBarItem(
                                 icon: Icons.explore_outlined,
                                 iconSvg: AssetConst.compassIcon,
                                 activeIcon: Icons.explore,
@@ -143,9 +145,9 @@ class DashboardScreen extends GetView<DashboardController> {
                                 iconSvg: AssetConst.cartIcon,
                                 activeIcon: Icons.shopping_cart,
                                 label: 'Cart',
-                                badge: 3,
+                                badge: cartCount,
                               ),
-                              FrostedBottomBarItem(
+                              const FrostedBottomBarItem(
                                 icon: Icons.person_outline,
                                 activeIcon: Icons.person,
                                 label: 'John',
@@ -155,13 +157,16 @@ class DashboardScreen extends GetView<DashboardController> {
                             onTap: (i) {
                               if (i == 1) {
                                 Get.toNamed(RouterUtils.categoryDetail);
+                              } else if (i == 2) {
+                                // open cart screen
+                                Get.toNamed(RouterUtils.cart);
                               } else {
                                 controller.currentIndex.value = i;
                               }
                             },
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                       const SizedBox(width: 12),
                       SizedBox(height: 60, width: 60),
                     ],

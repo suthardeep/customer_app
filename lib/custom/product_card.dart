@@ -1,3 +1,4 @@
+import 'package:aavak_egs/custom/aavak_coin.dart';
 import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/widgets/wishlist_button.dart';
+import 'package:aavak_egs/services/cart_service.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -85,86 +87,119 @@ class ProductCard extends StatelessWidget {
           Positioned(
             bottom: 0,
             right: 0,
-            child: Obx(
-              () => product.quantity.value == 0
-                  ? Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      child: InkWell(
-                        onTap: () => product.quantity.value = 1,
+            child: Obx(() {
+              // Prefer cart quantity if item exists in CartService, otherwise fall back to product.quantity
+              final rxItems = CartService.instance.rxItems;
+              int displayedQty = 0;
+              try {
+                final item = rxItems.firstWhere((e) => e.productId == product.id);
+                displayedQty = item.quantity.value;
+              } catch (_) {
+                // If not in cart, show 0 to match global cart state
+                displayedQty = 0;
+              }
+
+              if (displayedQty == 0) {
+                return Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                  child: InkWell(
+                    onTap: () {
+                      CartService.instance.addProduct(product, quantity: 1);
+                      // sync product observable with cart
+                      try {
+                        final item = CartService.instance.rxItems.firstWhere(
+                          (e) => e.productId == product.id,
+                        );
+                        product.quantity.value = item.quantity.value;
+                      } catch (_) {
+                        product.quantity.value = 1;
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(6),
+                    splashColor: AppColors.cyanLight,
+                    child: Ink(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(6),
-                        splashColor: AppColors.cyanLight,
-                        child: Ink(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.blue.shade100),
-                          ),
-                          child: Text(
-                            'ADD',
-                            style: TextStyle(
-                              color: Colors.blue,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
+                        border: Border.all(color: Colors.blue.shade100),
+                      ),
+                      child: Text(
+                        'ADD',
+                        style: TextStyle(
+                          color: Colors.blue,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
                       ),
-                    )
-                  : Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.favoriteBlue,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              if (product.quantity.value > 0) {
-                                product.quantity.value--;
-                              }
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 4,
-                              ),
-                              child: Icon(Icons.remove, color: Colors.white, size: 16),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              product.quantity.value.toString(),
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => product.quantity.value++,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 4,
-                              ),
-                              child: Icon(Icons.add, color: Colors.white, size: 16),
-                            ),
-                          ),
-                        ],
+                    ),
+                  ),
+                );
+              }
+
+              return Container(
+                decoration: BoxDecoration(
+                  color: AppColors.favoriteBlue,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () {
+                        CartService.instance.adjustQuantity(product.id, -1);
+                        // sync product observable
+                        try {
+                          final item = CartService.instance.rxItems.firstWhere(
+                            (e) => e.productId == product.id,
+                          );
+                          product.quantity.value = item.quantity.value;
+                        } catch (_) {
+                          product.quantity.value = 0;
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: Icon(Icons.remove, color: Colors.white, size: 16),
                       ),
                     ),
-            ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      child: Text(
+                        displayedQty.toString(),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
+                        CartService.instance.adjustQuantity(
+                          product.id,
+                          1,
+                          productSnapshot: product,
+                        );
+                        try {
+                          final item = CartService.instance.rxItems.firstWhere(
+                            (e) => e.productId == product.id,
+                          );
+                          product.quantity.value = item.quantity.value;
+                        } catch (_) {
+                          product.quantity.value++;
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: Icon(Icons.add, color: Colors.white, size: 16),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
           ),
         ],
       ),
@@ -192,7 +227,7 @@ class ProductCard extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: Colors.blue),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.monetization_on, size: 14, color: Colors.amber),
+                AavakCoin(size: 12),
               ],
             ),
           ),

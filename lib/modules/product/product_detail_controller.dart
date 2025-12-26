@@ -1,8 +1,10 @@
+import 'package:aavak_egs/models/cart_item.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/models/product_model.dart';
+import 'package:aavak_egs/services/cart_service.dart';
 
 class ProductDetailController extends GetxController {
   late Product product;
@@ -54,12 +56,18 @@ class ProductDetailController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // Get product from arguments
+    // Get product from arguments: supports either a full `product` or a `productId`.
     final args = Get.arguments as Map<String, dynamic>?;
-    if (args != null && args['product'] is Product) {
-      product = args['product'] as Product;
+    if (args != null) {
+      if (args['product'] is Product) {
+        product = args['product'] as Product;
+      } else if (args['productId'] is String) {
+        final String pid = args['productId'] as String;
+        product = _findProductById(pid) ?? mockProducts.first;
+      } else {
+        product = mockProducts.first;
+      }
     } else {
-      // Fallback to first mock product if no argument passed
       product = mockProducts.first;
     }
     // Initialize images for carousel; use product image as primary
@@ -76,6 +84,24 @@ class ProductDetailController extends GetxController {
       final page = pageController.hasClients ? pageController.page ?? 0.0 : 0.0;
       currentImageIndex.value = page.round();
     });
+    // Initialize cart state for this product if already present
+    CartItem? existing = CartService.instance.items.firstWhere(
+      (e) => e.productId == product.id,
+      orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
+    );
+
+    if (existing.productId != '') {
+      inCart.value = true;
+      quantity.value = existing.quantity.value;
+    }
+  }
+
+  Product? _findProductById(String id) {
+    try {
+      return mockProducts.firstWhere((p) => p.id == id);
+    } catch (_) {
+      return null;
+    }
   }
 
   void selectColor(int index) {
@@ -87,14 +113,37 @@ class ProductDetailController extends GetxController {
   }
 
   void incrementQuantity() {
-    quantity.value++;
+    if (inCart.value) {
+      CartService.instance.adjustQuantity(product.id, 1, productSnapshot: product);
+      // sync local quantity with cart
+      CartItem item = CartService.instance.items.firstWhere(
+        (e) => e.productId == product.id,
+        orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
+      );
+      if (item.productId != '') quantity.value = item.quantity.value;
+    } else {
+      quantity.value++;
+    }
   }
 
   void decrementQuantity() {
-    if (quantity.value > 1) {
-      quantity.value--;
+    if (inCart.value) {
+      CartService.instance.adjustQuantity(product.id, -1);
+      final item = CartService.instance.items.firstWhere(
+        (e) => e.productId == product.id,
+        orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
+      );
+      if (item.productId != '') {
+        quantity.value = item.quantity.value;
+      } else {
+        inCart.value = false;
+      }
     } else {
-      inCart.value = false;
+      if (quantity.value > 1) {
+        quantity.value--;
+      } else {
+        inCart.value = false;
+      }
     }
   }
 
@@ -115,6 +164,13 @@ class ProductDetailController extends GetxController {
 
   void addToCart() {
     inCart.value = true;
+    CartService.instance.addProduct(product, quantity: quantity.value);
+    // sync local quantity with cart
+    CartItem item = CartService.instance.items.firstWhere(
+      (e) => e.productId == product.id,
+      orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
+    );
+    if (item.productId != '') quantity.value = item.quantity.value;
     SnackBarUtils.showSimple(
       title: 'Added to Cart',
       message: '${product.title} added to cart',
