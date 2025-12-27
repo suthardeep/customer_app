@@ -1,7 +1,10 @@
+import 'package:aavak_egs/modules/cart/cart_controller.dart';
 import 'package:aavak_egs/modules/category/category_detail_controller.dart';
 import 'package:aavak_egs/modules/category/subcategory_detail_controller.dart';
 import 'package:aavak_egs/modules/explore/explore_controller.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
+import 'package:aavak_egs/modules/search/search_controller.dart';
+import 'package:aavak_egs/modules/search/search_screen.dart';
 import 'package:get/get.dart';
 
 // Import your screens and controllers here
@@ -54,6 +57,7 @@ class RouterUtils {
   static String get wishlist => "/wishlist";
   static String get wishlistDetail => "/wishlist_detail";
   static String get cart => "/cart";
+  static String get searchScreen => "/search_screen";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -135,7 +139,16 @@ class RouterUtils {
       }),
     ),
     GetPage(name: noConnection, page: () => const NoConnectionScreen()),
-    GetPage(name: cart, page: () => const CartScreen()),
+    GetPage(
+      name: cart,
+      page: () => const CartScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => CartController())),
+    ),
+    GetPage(
+      name: searchScreen,
+      page: () => const SearchScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => SearchScreenController())),
+    ),
     // Add more routes as needed
     // GetPage(
     //   name: profile,

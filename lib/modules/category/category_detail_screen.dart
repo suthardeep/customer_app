@@ -29,7 +29,9 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
               color: Colors.black,
             ),
             IconButton(
-              onPressed: () {},
+              onPressed: () {
+                Get.toNamed(RouterUtils.searchScreen);
+              },
               icon: const Icon(Icons.search),
               color: Colors.black,
             ),

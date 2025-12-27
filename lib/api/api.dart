@@ -7,8 +7,8 @@ import 'package:dio_smart_retry/dio_smart_retry.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart' as get_;
 import 'package:aavak_egs/utils/router_utils.dart';
-import 'package:aavak_egs/models/user_model.dart';
 import 'package:aavak_egs/services/storage_service/storage.dart';
+import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:aavak_egs/utils/functions.dart';
 import 'package:aavak_egs/utils/logs_utils.dart';
@@ -63,6 +63,70 @@ class Api {
 
   late Dio dio;
 
+  /// Attempt to refresh auth token using refresh-token endpoint.
+  /// Returns true if refresh succeeded and saved tokens, false otherwise.
+  Future<bool> refreshAuthToken() async {
+    try {
+      final refreshToken = await AuthService.getRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) return false;
+
+      final deviceId = await getDeviceId();
+
+      // Use a fresh Dio instance to avoid interceptor recursion.
+      final rawDio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 30),
+          headers: {"Content-Type": "application/json"},
+        ),
+      );
+
+      final endpoint = ApiConst.baseUrl + ApiConst.refreshToken;
+      final body = jsonEncode({
+        'refreshToken': refreshToken,
+        'deviceId': deviceId,
+        'fcmToken': '',
+      });
+
+      final resp = await rawDio.post(endpoint, data: body);
+      final status = resp.statusCode ?? 0;
+      if (status >= 200 && status < 300) {
+        final responseData = resp.data is String ? jsonDecode(resp.data) : resp.data;
+        // responseData may be {statusCode:200, data:{...}}
+        Map<String, dynamic>? payload;
+        if (responseData is Map<String, dynamic>) {
+          payload = responseData['data'] is Map<String, dynamic>
+              ? responseData['data'] as Map<String, dynamic>
+              : responseData;
+        }
+
+        if (payload != null) {
+          final access = (payload['accessToken'] ?? payload['access_token']) as String?;
+          final refresh =
+              (payload['refreshToken'] ?? payload['refresh_token']) as String?;
+          if (access != null && refresh != null) {
+            final existingHashToken = await AuthService.getHashToken();
+            await AuthService.saveTokens(
+              accessToken: access,
+              refreshToken: refresh,
+              hashToken: existingHashToken ?? '',
+            );
+            LogsUtils.info('Auth token refreshed successfully', name: 'Api');
+            return true;
+          }
+        }
+      }
+    } catch (e, s) {
+      LogsUtils.error(
+        'Error refreshing auth token: $e',
+        error: e,
+        stackTrace: s,
+        name: 'Api',
+      );
+    }
+    return false;
+  }
+
   Future<ApiRes<T>> get<T>({
     Map<String, dynamic> queryParams = const {},
     required String endPoint,
@@ -106,14 +170,32 @@ class Api {
         cacheAvailable: true,
       );
     } else {
-      final res = await dio
-          .get(
-            endPoint.contains("https") ? endPoint : ApiConst.baseUrl + endPoint,
-            queryParameters: queryParams,
-            options: Options()..disableRetry = disableRetry,
-            cancelToken: cancelToken,
-          )
-          .catchError((error) => throw ApiException(error));
+      Response res;
+      try {
+        res = await dio.get(
+          endPoint.contains("https") ? endPoint : ApiConst.baseUrl + endPoint,
+          queryParameters: queryParams,
+          options: Options()..disableRetry = disableRetry,
+          cancelToken: cancelToken,
+        );
+      } catch (e) {
+        // If server returned a response (like 400/401), try to parse and return it as ApiRes
+        if (e is DioException && e.response != null) {
+          try {
+            final body = e.response!.data is String
+                ? jsonDecode(e.response!.data)
+                : e.response!.data;
+            return await ApiRes.parseJasonInDifferentThread<T>(
+              body,
+              directAssign: directAssign,
+              pagination: pagination,
+            );
+          } catch (_) {
+            // fallthrough to wrap original error
+          }
+        }
+        throw ApiException(e);
+      }
 
       /// Cache response if status code is 200
       try {
@@ -224,6 +306,22 @@ class Api {
           cacheAvailable: cacheData != null,
         );
       } catch (e) {
+        if (e is DioException && e.response != null) {
+          try {
+            final body = e.response!.data is String
+                ? jsonDecode(e.response!.data)
+                : e.response!.data;
+            return await ApiRes.parseJasonInDifferentThread<T>(
+              body,
+              directAssign: directAssign,
+              pagination: pagination,
+              onlyString: onlyString,
+            );
+          } catch (_) {
+            // ignore parse error and continue
+          }
+        }
+
         if (cacheData != null) {
           return ApiRes.parseJasonInDifferentThread<T>(
             jsonDecode(cacheData),
@@ -323,6 +421,20 @@ class Api {
           cacheAvailable: cacheData != null,
         );
       } catch (e) {
+        if (e is DioException && e.response != null) {
+          try {
+            final body = e.response!.data is String
+                ? jsonDecode(e.response!.data)
+                : e.response!.data;
+            return await ApiRes.parseJasonInDifferentThread<T>(
+              body,
+              directAssign: directAssign,
+              pagination: pagination,
+              onlyString: onlyString,
+            );
+          } catch (_) {}
+        }
+
         if (cacheData != null) {
           return ApiRes.parseJasonInDifferentThread<T>(
             jsonDecode(cacheData),
@@ -421,6 +533,20 @@ class Api {
           cacheAvailable: cacheData != null,
         );
       } catch (e) {
+        if (e is DioException && e.response != null) {
+          try {
+            final body = e.response!.data is String
+                ? jsonDecode(e.response!.data)
+                : e.response!.data;
+            return await ApiRes.parseJasonInDifferentThread<T>(
+              body,
+              directAssign: directAssign,
+              pagination: pagination,
+              onlyString: onlyString,
+            );
+          } catch (_) {}
+        }
+
         if (cacheData != null) {
           return ApiRes.parseJasonInDifferentThread<T>(
             jsonDecode(cacheData),
@@ -490,15 +616,18 @@ class _MyInterceptor extends Interceptor {
     try {
       String token = "";
       String? deviceId = (await getDeviceId());
-
-      UserModel? user = await Storage.instance.getUser();
-      if (user != null) {
-        token = user.authToken ?? "";
+      try {
+        final at = await AuthService.getAccessToken();
+        if (at != null && at.isNotEmpty) token = at;
+      } catch (_) {
+        // fallback to reading user object if needed
+        final user = await Storage.instance.getUser();
+        if (user != null) token = user.authToken ?? "";
       }
 
       if (token.isNotEmpty) {
         options.headers.addAll({
-          "authorization": "Bearer $token",
+          "Authorization": "Bearer $token",
           "deviceid": deviceId,
           "Accept": "*/*",
         });
@@ -527,20 +656,59 @@ class _MyInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
+    LogsUtils.debug("_MyInterceptor.onResponse - entered", name: "Api");
+
     LogsUtils.info(
       "Api Response \n"
       "Url : ${response.requestOptions.baseUrl + response.requestOptions.path}\n"
+      "statusCode : ${response.statusCode}\n"
       "data : ${const JsonEncoder.withIndent(' ').convert(response.data)}",
       name: "Api",
     );
+
+    // If response status is not successful, forward as an error to trigger onError
+    final status = response.statusCode ?? 0;
+    if (status < 200 || status >= 300) {
+      LogsUtils.debug("Non-2xx response, rejecting to trigger onError", name: "Api");
+      handler.reject(
+        DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          error: 'HTTP ${response.statusCode}',
+          type: DioExceptionType.badResponse,
+        ),
+      );
+      return;
+    }
 
     super.onResponse(response, handler);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode == 401) {
-      await Storage.instance.deleteAll();
+    LogsUtils.debug("_MyInterceptor.onError - entered", name: "Api");
+    final status = err.response?.statusCode ?? 0;
+    if (status == 401) {
+      // If this request has already been retried, do not loop — force logout
+      final alreadyRetried = err.requestOptions.extra['retry'] == true;
+      if (!alreadyRetried) {
+        LogsUtils.info('401 received — attempting token refresh', name: 'Api');
+        final refreshed = await Api.client.refreshAuthToken();
+        if (refreshed) {
+          try {
+            // mark as retried to avoid infinite loops
+            err.requestOptions.extra['retry'] = true;
+            final response = await Api.client.dio.fetch(err.requestOptions);
+            handler.resolve(response);
+            return;
+          } catch (e) {
+            LogsUtils.error('Retry after refresh failed: $e', name: 'Api');
+            // fall through to logout
+          }
+        }
+      }
+
+      await AuthService.logout();
       get_.Get.offAllNamed(RouterUtils.login);
     }
 

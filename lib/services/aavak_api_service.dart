@@ -1,12 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
+import 'package:aavak_egs/api/api.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:aavak_egs/models/api_response.dart';
-import 'package:aavak_egs/models/send_otp_response.dart';
-import 'package:aavak_egs/models/auth_response.dart';
-import 'package:aavak_egs/models/profile_response.dart';
-import 'package:aavak_egs/models/refresh_token_response.dart';
+import 'package:aavak_egs/api/api_res.dart';
 import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/api/api_const.dart';
 import 'package:aavak_egs/utils/logs_utils.dart';
@@ -21,41 +17,6 @@ class AavakEgsApiService {
   // Enable/disable API logging
   static const bool enableLogging = true;
 
-  // Helper method to log API requests
-  static void _logRequest(
-    String method,
-    String url,
-    Map<String, String> headers, [
-    String? body,
-  ]) {
-    if (!enableLogging) return;
-    LogsUtils.info(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
-      '📤 API REQUEST\n'
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
-      'Method: $method\n'
-      'URL: $url\n'
-      'Headers: ${jsonEncode(headers)}\n'
-      '${body != null ? 'Body: $body\n' : ''}'
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-      name: 'App1ApiService',
-    );
-  }
-
-  // Helper method to log API responses
-  static void _logResponse(int statusCode, String body, [String? error]) {
-    if (!enableLogging) return;
-    LogsUtils.info(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
-      '📥 API RESPONSE\n'
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
-      'Status Code: $statusCode\n'
-      '${error != null ? 'Error: $error\n' : 'Body: $body\n'}'
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-      name: 'App1ApiService',
-    );
-  }
-
   // Get device ID
   static Future<String> getDeviceId() async {
     final deviceInfo = DeviceInfoPlugin();
@@ -67,17 +28,6 @@ class AavakEgsApiService {
       return iosInfo.identifierForVendor ?? '';
     }
     return '';
-  }
-
-  // Helper method to parse error message from API response
-  static String _parseErrorMessage(Map<String, dynamic> jsonResponse) {
-    final message = jsonResponse['message'];
-    if (message is List) {
-      return message.map((e) => e.toString()).join(', ');
-    } else if (message is String) {
-      return message;
-    }
-    return 'An error occurred';
   }
 
   // Helper method to format phone number to E.164 format
@@ -104,56 +54,26 @@ class AavakEgsApiService {
   }
 
   // Send OTP
-  static Future<ApiResponse<SendOtpResponse>> sendOtp(String phone) async {
+  static Future<ApiRes<dynamic>> sendOtp(String phone) async {
     try {
       final formattedPhone = _formatPhoneNumber(phone);
 
-      final url = '$baseUrl/auth/send-otp';
-      final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
-      final body = jsonEncode({'phone': formattedPhone});
+      final endPoint = ApiConst.sendOtp;
+      final bodyMap = {'phone': formattedPhone};
 
-      _logRequest('POST', url, headers, body);
+      final apiRes = await Api.client.post<dynamic>(
+        requestBody: bodyMap,
+        endPoint: endPoint,
+      );
 
-      final response = await http.post(Uri.parse(url), headers: headers, body: body);
-
-      _logResponse(response.statusCode, response.body);
-
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // Accept both 200 (OK) and 201 (Created) as success
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        try {
-          return ApiResponse.fromJson(
-            jsonResponse,
-            (data) => SendOtpResponse.fromJson(data),
-          );
-        } catch (parseError, stackTrace) {
-          _logResponse(500, '', 'Parse Error: $parseError');
-          LogsUtils.error(
-            'Failed to parse sendOtp response: $parseError',
-            error: parseError,
-            stackTrace: stackTrace,
-            name: 'App1ApiService',
-          );
-          return ApiResponse<SendOtpResponse>(
-            statusCode: 500,
-            message: 'Failed to parse response: $parseError',
-          );
-        }
-      } else {
-        return ApiResponse<SendOtpResponse>(
-          statusCode: response.statusCode,
-          message: _parseErrorMessage(jsonResponse),
-        );
-      }
+      return apiRes;
     } catch (e) {
-      _logResponse(500, '', 'Error: $e');
-      return ApiResponse<SendOtpResponse>(statusCode: 500, message: 'Error: $e');
+      return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
     }
   }
 
   // Verify OTP
-  static Future<ApiResponse<AuthResponse>> verifyOtp({
+  static Future<ApiRes<dynamic>> verifyOtp({
     required String phone,
     required String otp,
   }) async {
@@ -162,210 +82,125 @@ class AavakEgsApiService {
       final deviceId = await getDeviceId();
       final fcmToken = await getFcmToken();
 
-      final url = '$baseUrl/auth/verify-otp';
-      final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
-      final body = jsonEncode({
+      final endPoint = ApiConst.verifyOtp;
+      final bodyMap = {
         'phone': formattedPhone,
         'otp': otp,
         'deviceId': deviceId,
         'fcmToken': fcmToken,
         'platform': platform,
-      });
+      };
 
-      _logRequest('POST', url, headers, body);
+      final apiRes = await Api.client.post<dynamic>(
+        requestBody: bodyMap,
+        endPoint: endPoint,
+      );
 
-      final response = await http.post(Uri.parse(url), headers: headers, body: body);
-
-      _logResponse(response.statusCode, response.body);
-
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // Accept both 200 (OK) and 201 (Created) as success
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        try {
-          return ApiResponse.fromJson(
-            jsonResponse,
-            (data) => AuthResponse.fromJson(data),
-          );
-        } catch (parseError, stackTrace) {
-          _logResponse(500, '', 'Parse Error: $parseError');
-          LogsUtils.error(
-            'Failed to parse verifyOtp response: $parseError',
-            error: parseError,
-            stackTrace: stackTrace,
-            name: 'App1ApiService',
-          );
-          return ApiResponse<AuthResponse>(
-            statusCode: 500,
-            message: 'Failed to parse response: $parseError',
-          );
-        }
-      } else {
-        return ApiResponse<AuthResponse>(
-          statusCode: response.statusCode,
-          message: _parseErrorMessage(jsonResponse),
-        );
-      }
+      return apiRes;
     } catch (e, stackTrace) {
-      _logResponse(500, '', 'Error: $e');
       LogsUtils.error(
         'Error in verifyOtp: $e',
         error: e,
         stackTrace: stackTrace,
         name: 'App1ApiService',
       );
-      return ApiResponse<AuthResponse>(statusCode: 500, message: 'Error: $e');
+      return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
     }
   }
 
   // Refresh token
-  static Future<ApiResponse<RefreshTokenResponse>> refreshToken(
-    String refreshToken,
-  ) async {
+  static Future<ApiRes<dynamic>> refreshToken(String refreshToken) async {
     try {
       final deviceId = await getDeviceId();
       final fcmToken = await getFcmToken();
 
-      final url = '$baseUrl/auth/refresh-token';
-      final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
-      final body = jsonEncode({
+      final endPoint = ApiConst.refreshToken;
+      final bodyMap = {
         'refreshToken': refreshToken,
         'deviceId': deviceId,
         'fcmToken': fcmToken,
-      });
+      };
 
-      _logRequest('POST', url, headers, body);
+      final apiRes = await Api.client.post<dynamic>(
+        requestBody: bodyMap,
+        endPoint: endPoint,
+      );
 
-      final response = await http.post(Uri.parse(url), headers: headers, body: body);
-
-      _logResponse(response.statusCode, response.body);
-
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // Accept both 200 (OK) and 201 (Created) as success
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final refreshResponse = ApiResponse.fromJson(
-          jsonResponse,
-          (data) => RefreshTokenResponse.fromJson(data),
-        );
-
-        if (refreshResponse.data != null) {
-          // Get existing hashToken from storage (refresh token API doesn't return hashToken)
-          final existingHashToken = await AuthService.getHashToken();
-
-          await AuthService.saveTokens(
-            accessToken: refreshResponse.data!.accessToken,
-            refreshToken: refreshResponse.data!.refreshToken,
-            hashToken:
-                existingHashToken ?? '', // Keep existing hashToken or use empty string
+      if (apiRes.status == ApiStatus.success) {
+        try {
+          if (apiRes.data is Map<String, dynamic>) {
+            final data = apiRes.data as Map<String, dynamic>;
+            final access = (data['accessToken'] ?? data['access_token']) as String?;
+            final refresh = (data['refreshToken'] ?? data['refresh_token']) as String?;
+            if (access != null && refresh != null) {
+              final existingHashToken = await AuthService.getHashToken();
+              await AuthService.saveTokens(
+                accessToken: access,
+                refreshToken: refresh,
+                hashToken: existingHashToken ?? '',
+              );
+            }
+          }
+        } catch (e) {
+          LogsUtils.error(
+            'Error saving tokens after refresh: $e',
+            name: 'App1ApiService',
           );
         }
 
-        return refreshResponse;
-      } else {
-        return ApiResponse<RefreshTokenResponse>(
-          statusCode: response.statusCode,
-          message: _parseErrorMessage(jsonResponse),
-        );
+        return apiRes;
       }
+
+      return apiRes;
     } catch (e) {
-      _logResponse(500, '', 'Error: $e');
-      return ApiResponse<RefreshTokenResponse>(statusCode: 500, message: 'Error: $e');
+      return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
     }
   }
 
   // Helper method to refresh token automatically on auth failure
   static Future<bool> refreshTokenIfNeeded() async {
-    final refreshTokenValue = await AuthService.getRefreshToken();
-    if (refreshTokenValue == null) {
+    // Delegate to centralized Api refresh helper
+    try {
+      return await Api.client.refreshAuthToken();
+    } catch (e) {
+      LogsUtils.error('refreshTokenIfNeeded failed: $e', name: 'App1ApiService');
       return false;
     }
-
-    final response = await refreshToken(refreshTokenValue);
-    return response.isSuccess;
   }
 
   // Get user profile with automatic token refresh
-  static Future<ApiResponse<ProfileResponse>> getProfile(String accessToken) async {
+  static Future<ApiRes<dynamic>> getProfile() async {
     try {
-      var currentToken = accessToken;
-      final url = '$baseUrl/auth/profile';
-      var headers = {
-        'accept': 'application/json',
-        'Authorization': 'Bearer $currentToken',
-      };
+      final endPoint = ApiConst.getProfile;
+      final apiRes = await Api.client.get<dynamic>(endPoint: endPoint);
 
-      _logRequest('GET', url, headers);
-
-      var response = await http.get(Uri.parse(url), headers: headers);
-
-      _logResponse(response.statusCode, response.body);
-
-      if (response.statusCode == 401 ||
-          response.statusCode == 403 ||
-          response.statusCode == 400) {
+      // If apiRes is error, attempt refresh
+      if (apiRes.status == ApiStatus.error) {
         LogsUtils.info(
           '⚠️ Token expired, attempting to refresh...',
           name: 'App1ApiService',
         );
         final refreshed = await refreshTokenIfNeeded();
         if (refreshed) {
-          currentToken = await AuthService.getAccessToken() ?? accessToken;
-          headers = {
-            'accept': 'application/json',
-            'Authorization': 'Bearer $currentToken',
-          };
-
-          _logRequest('GET', url, headers);
-
-          response = await http.get(Uri.parse(url), headers: headers);
-
-          _logResponse(response.statusCode, response.body);
+          final retryRes = await Api.client.get<dynamic>(endPoint: endPoint);
+          return retryRes;
         }
       }
 
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // Accept both 200 (OK) and 201 (Created) as success
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        try {
-          return ApiResponse.fromJson(
-            jsonResponse,
-            (data) => ProfileResponse.fromJson(data),
-          );
-        } catch (parseError, stackTrace) {
-          _logResponse(500, '', 'Parse Error: $parseError');
-          LogsUtils.error(
-            'Failed to parse getProfile response: $parseError',
-            error: parseError,
-            stackTrace: stackTrace,
-            name: 'App1ApiService',
-          );
-          return ApiResponse<ProfileResponse>(
-            statusCode: 500,
-            message: 'Failed to parse response: $parseError',
-          );
-        }
-      } else {
-        return ApiResponse<ProfileResponse>(
-          statusCode: response.statusCode,
-          message: _parseErrorMessage(jsonResponse),
-        );
-      }
+      return apiRes;
     } catch (e, stackTrace) {
-      _logResponse(500, '', 'Error: $e');
       LogsUtils.error(
         'Error in getProfile: $e',
         error: e,
         stackTrace: stackTrace,
         name: 'App1ApiService',
       );
-      return ApiResponse<ProfileResponse>(statusCode: 500, message: 'Error: $e');
+      return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
     }
   }
 
   // Cross-app login
-  static Future<ApiResponse<AuthResponse>> crossAppLogin({
+  static Future<ApiRes<dynamic>> crossAppLogin({
     required String sourceApp,
     required String targetApp,
     required String hashToken,
@@ -373,35 +208,21 @@ class AavakEgsApiService {
     try {
       final deviceId = await getDeviceId();
 
-      final url = '$baseUrl/auth/cross-app-login';
-      final headers = {'accept': 'application/json', 'Content-Type': 'application/json'};
-      final body = jsonEncode({
+      final endPoint = ApiConst.crossAppLogin;
+      final bodyMap = {
         'sourceApp': sourceApp,
         'targetApp': targetApp,
         'hashToken': hashToken,
         'deviceId': deviceId,
-      });
+      };
 
-      _logRequest('POST', url, headers, body);
-
-      final response = await http.post(Uri.parse(url), headers: headers, body: body);
-
-      _logResponse(response.statusCode, response.body);
-
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // Accept both 200 (OK) and 201 (Created) as success
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return ApiResponse.fromJson(jsonResponse, (data) => AuthResponse.fromJson(data));
-      } else {
-        return ApiResponse<AuthResponse>(
-          statusCode: response.statusCode,
-          message: _parseErrorMessage(jsonResponse),
-        );
-      }
+      final apiRes = await Api.client.post<dynamic>(
+        requestBody: bodyMap,
+        endPoint: endPoint,
+      );
+      return apiRes;
     } catch (e) {
-      _logResponse(500, '', 'Error: $e');
-      return ApiResponse<AuthResponse>(statusCode: 500, message: 'Error: $e');
+      return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
     }
   }
 }

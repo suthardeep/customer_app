@@ -9,6 +9,7 @@ import 'package:aavak_egs/services/data_processing_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/profile_response.dart';
 
 class DashboardController extends GetxController {
@@ -79,21 +80,20 @@ class DashboardController extends GetxController {
     isLoading.value = true;
 
     try {
-      final response = await AavakEgsApiService.getProfile(accessToken);
+      final response = await AavakEgsApiService.getProfile();
 
-      if (response.isSuccess && response.data != null) {
-        profile.value = response.data;
-      } else {
-        SnackBarUtils.showApiFailed(
-          error: ApiError(
-            title: 'Error',
-            message: response.message ?? 'Failed to load profile',
-          ),
-        );
+      if (response.status == ApiStatus.success && response.data != null) {
+        try {
+          profile.value = ProfileResponse.fromJson(response.data as Map<String, dynamic>);
+        } catch (e) {
+          SnackBarUtils.showApiFailed(
+            error: ApiError(title: 'Error', message: 'Failed to parse profile'),
+          );
+        }
       }
     } catch (e) {
       SnackBarUtils.showApiFailed(
-        error: ApiError(title: 'Error', message: 'Error: $e'),
+        error: ApiError(title: 'Error', message: 'Failed to load profile'),
       );
     } finally {
       isLoading.value = false;
@@ -134,9 +134,7 @@ class DashboardController extends GetxController {
       AlertDialog(
         title: const Text('Response from Invest'),
         content: Text(response),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('OK')),
-        ],
+        actions: [TextButton(onPressed: () => Get.back(), child: const Text('OK'))],
       ),
     );
 

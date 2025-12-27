@@ -17,6 +17,7 @@ class CustomTextField extends StatefulWidget {
   final Function? onEditingComplete;
   final Function(String)? onChanged;
   final IconData? prefixIcon;
+  final Widget? prefixWidget;
   final Widget? suffixIcon;
   final bool isFilled;
   final Color? fillColor;
@@ -39,6 +40,7 @@ class CustomTextField extends StatefulWidget {
     this.onEditingComplete,
     this.onChanged,
     this.prefixIcon,
+    this.prefixWidget,
     this.textAlign = TextAlign.start,
     this.suffixIcon,
     this.isFilled = false,
@@ -112,7 +114,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
           fontSize: widget.fontSize ?? 16,
           fontFamily: widget.fontFamily,
         ),
-        prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
+        prefixIcon: widget.prefixWidget != null
+            ? widget.prefixWidget
+            : widget.prefixIcon == null
+            ? null
+            : Icon(widget.prefixIcon),
         suffixIcon: widget.suffixIcon,
         filled: widget.isFilled,
         fillColor: widget.isFilled ? resolvedFillColor : null,

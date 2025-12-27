@@ -8,6 +8,7 @@ import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/profile_response.dart';
 import 'package:aavak_egs/models/address_model.dart';
 import 'package:aavak_egs/widgets/location_bottom_sheet.dart';
@@ -117,15 +118,23 @@ class HomeController extends GetxController {
     isLoading.value = true;
 
     try {
-      final response = await AavakEgsApiService.getProfile(accessToken);
+      final response = await AavakEgsApiService.getProfile();
 
-      if (response.isSuccess && response.data != null) {
-        profile.value = response.data;
+      if (response.status == ApiStatus.success && response.data != null) {
+        try {
+          profile.value = ProfileResponse.fromJson(response.data as Map<String, dynamic>);
+        } catch (e) {
+          SnackBarUtils.showApiFailed(
+            error: ApiError(title: 'Error', message: 'Failed to parse profile'),
+          );
+        }
       } else {
         SnackBarUtils.showApiFailed(
           error: ApiError(
             title: 'Error',
-            message: response.message ?? 'Failed to load profile',
+            message: response.message.isNotEmpty
+                ? response.message
+                : 'Failed to load profile',
           ),
         );
       }

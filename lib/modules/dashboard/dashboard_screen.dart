@@ -1,3 +1,4 @@
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
@@ -159,7 +160,15 @@ class DashboardScreen extends GetView<DashboardController> {
                                 Get.toNamed(RouterUtils.categoryDetail);
                               } else if (i == 2) {
                                 // open cart screen
-                                Get.toNamed(RouterUtils.cart);
+                                if (cartCount > 0) {
+                                  Get.toNamed(RouterUtils.cart);
+                                } else {
+                                  SnackBarUtils.showSimple(
+                                    title: 'Cart is empty',
+                                    message:
+                                        'Please add items to the cart before proceeding.',
+                                  );
+                                }
                               } else {
                                 controller.currentIndex.value = i;
                               }

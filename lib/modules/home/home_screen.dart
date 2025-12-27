@@ -130,15 +130,21 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildSearchBar() {
-    return CustomTextField(
-      label: null,
-      textEditingController: TextEditingController(),
-      hintText: 'Search for "Casual Shirts"',
-      prefixIcon: Icons.search,
-      textColor: Colors.black,
-      suffixIcon: Icon(Icons.mic_none),
-      borderColor: Colors.grey,
-    ).paddingSymmetric(horizontal: 16.0);
+    return GestureDetector(
+      onTap: () {
+        Get.toNamed(RouterUtils.searchScreen);
+      },
+      child: CustomTextField(
+        label: null,
+        isEnabled: false,
+        textEditingController: TextEditingController(),
+        hintText: 'Search for "Casual Shirts"',
+        prefixIcon: Icons.search,
+        textColor: Colors.black,
+        suffixIcon: Icon(Icons.mic_none),
+        borderColor: Colors.grey,
+      ).paddingSymmetric(horizontal: 16.0),
+    );
   }
 
   Widget _buildHeroBanner() {

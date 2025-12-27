@@ -92,11 +92,13 @@ class ApiRes<T> {
     }
   }
 
-  static Future<ApiRes<T>> parseJasonInDifferentThread<T>(dynamic json,
-      {bool pagination = false,
-      directAssign = false,
-      onlyString = false,
-      bool cacheAvailable = false}) async {
+  static Future<ApiRes<T>> parseJasonInDifferentThread<T>(
+    dynamic json, {
+    bool pagination = false,
+    directAssign = false,
+    onlyString = false,
+    bool cacheAvailable = false,
+  }) async {
     final bool success = (json["statusCode"] == 201 || json["statusCode"] == 200);
     final message = json["message"] ?? "";
     var responseData = json["data"];
@@ -107,17 +109,18 @@ class ApiRes<T> {
     }
     final paginationMeta =
         json["meta"] != null || (json['data'] is Map && json['data']['meta'] != null)
-            ? PaginationMeta.fromJson(json["meta"] ?? json['data']['meta'])
-            : null;
+        ? PaginationMeta.fromJson(json["meta"] ?? json['data']['meta'])
+        : null;
 
     if (success) {
       if (T == dynamic) {
         return ApiRes<T>.copy(
-            status: ApiStatus.success,
-            message: message,
-            cacheAvailable: cacheAvailable,
-            paginationMeta: paginationMeta,
-            d: responseData ?? json ?? {});
+          status: ApiStatus.success,
+          message: message,
+          cacheAvailable: cacheAvailable,
+          paginationMeta: paginationMeta,
+          d: responseData ?? json ?? {},
+        );
       } else if ((responseData is List<dynamic>) && responseData.isEmpty && !pagination) {
         return ApiRes<T>.empty();
       } else {
@@ -125,10 +128,7 @@ class ApiRes<T> {
           status: ApiStatus.success,
           message: message,
           cacheAvailable: cacheAvailable,
-          d: await _parseJson<T>(
-            responseData: responseData ?? json,
-            message: message,
-          ),
+          d: await _parseJson<T>(responseData: responseData ?? json, message: message),
           paginationMeta: paginationMeta,
         );
       }
@@ -136,15 +136,9 @@ class ApiRes<T> {
       return ApiRes<T>.copy(
         status: ApiStatus.error,
         message: message,
-        d: await _parseJson<T>(
-          responseData: responseData ?? json,
-          message: message,
-        ),
+        d: await _parseJson<T>(responseData: responseData ?? json, message: message),
         cacheAvailable: cacheAvailable,
-        error: ApiError.unknown(
-          title: "Error",
-          message: message,
-        ),
+        error: ApiError.unknown(title: "Error", message: message),
         paginationMeta: paginationMeta,
       );
     } else {
@@ -157,12 +151,18 @@ class ApiRes<T> {
     required String message,
   }) async {
     try {
-      final res = await Isolate.run<T>(() => _parsingModelInDifferentThread(
-          {"data": responseData, "type": T.runtimeType, "decoders": ApiConst.decoders}));
+      final res = await Isolate.run<T>(
+        () => _parsingModelInDifferentThread({
+          "data": responseData,
+          "type": T.runtimeType,
+          "decoders": ApiConst.decoders,
+        }),
+      );
       return res;
     } catch (e, stack) {
       LogsUtils.error(
-          "Error on parsing \n Error : ${e.toString()}\n Stack : ${stack.toString()}");
+        "Error on parsing \n Error : ${e.toString()}\n Stack : ${stack.toString()}",
+      );
       throw ApiException("Data Parsing Error", apiError: ApiError.unknown());
     }
   }
@@ -172,7 +172,8 @@ class ApiRes<T> {
       return param["decoders"][T]!(param["data"]);
     } else {
       return Future.error(
-          "Your mention type ${T.toString()} is not in our decoders. Please add model object in api client decoders list");
+        "Your mention type ${T.toString()} is not in our decoders. Please add model object in api client decoders list",
+      );
     }
   }
 
@@ -199,4 +200,3 @@ class ApiRes<T> {
     status = ApiStatus.none;
   }
 }
-

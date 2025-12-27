@@ -1,3 +1,4 @@
+import 'package:aavak_egs/api/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/services/aavak_api_service.dart';
@@ -56,14 +57,11 @@ class LoginController extends GetxController {
     try {
       final response = await AavakEgsApiService.sendOtp(phoneController.text);
 
-      if (response.isSuccess) {
+      if (response.status == ApiStatus.success) {
         Get.toNamed(RouterUtils.otp, arguments: phoneController.text);
       } else {
         SnackBarUtils.showApiFailed(
-          error: ApiError(
-            title: 'Error',
-            message: response.message ?? 'Failed to send OTP',
-          ),
+          error: ApiError(title: 'Error', message: response.message),
         );
       }
     } catch (e) {
@@ -77,7 +75,6 @@ class LoginController extends GetxController {
 
   @override
   void onClose() {
-    phoneController.dispose();
     _deepLinkService.dispose();
     super.onClose();
   }

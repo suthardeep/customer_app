@@ -8,6 +8,7 @@ import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 
 class OtpController extends GetxController {
@@ -44,7 +45,7 @@ class OtpController extends GetxController {
     try {
       final response = await AavakEgsApiService.sendOtp(phoneNumber.value);
 
-      if (response.isSuccess) {
+      if (response.status == ApiStatus.success) {
         SnackBarUtils.showSimple(
           title: 'Success',
           message: 'OTP sent successfully',
@@ -54,7 +55,9 @@ class OtpController extends GetxController {
         SnackBarUtils.showApiFailed(
           error: ApiError(
             title: 'Error',
-            message: response.message ?? 'Failed to resend OTP',
+            message: response.message.isNotEmpty
+                ? response.message
+                : 'Failed to resend OTP',
           ),
         );
       }
@@ -82,12 +85,21 @@ class OtpController extends GetxController {
         phone: phoneNumber.value,
         otp: otpController.text,
       );
-
-      if (response.isSuccess && response.data != null) {
+      if (response.status == ApiStatus.success && response.data != null) {
+        final data = response.data as Map<String, dynamic>;
+        final access = (data['accessToken'] ?? data['access_token']) as String? ?? '';
+        final refresh = (data['refreshToken'] ?? data['refresh_token']) as String? ?? '';
+        final hash =
+            (data['hashToken'] ??
+                    data['hash_token'] ??
+                    data['user']?['hashToken'] ??
+                    data['user']?['hash_token'])
+                as String? ??
+            '';
         await AuthService.saveTokens(
-          accessToken: response.data!.accessToken,
-          refreshToken: response.data!.refreshToken,
-          hashToken: response.data!.hashToken,
+          accessToken: access,
+          refreshToken: refresh,
+          hashToken: hash,
         );
         await AuthService.setLoggedIn(phoneNumber.value);
 
@@ -130,7 +142,12 @@ class OtpController extends GetxController {
         Get.offAllNamed(RouterUtils.dashboard);
       } else {
         SnackBarUtils.showApiFailed(
-          error: ApiError(title: 'Error', message: response.message ?? 'Invalid OTP'),
+          error: ApiError(
+            title: 'Error',
+            message: response.error.message.isNotEmpty
+                ? response.error.message
+                : 'Invalid OTP',
+          ),
         );
       }
     } catch (e) {
@@ -188,15 +205,5 @@ class OtpController extends GetxController {
       // Navigate to home on error
       Get.offAllNamed(RouterUtils.dashboard);
     }
-  }
-
-  @override
-  void onClose() {
-    try {
-      otpController.dispose();
-    } catch (e) {
-      // Controller may already be disposed, ignore error
-    }
-    super.onClose();
   }
 }

@@ -4,6 +4,7 @@ import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/enums.dart';
 
 class SignupController extends GetxController {
   final nameController = TextEditingController();
@@ -42,7 +43,7 @@ class SignupController extends GetxController {
       // Call API to create account and send OTP
       final response = await AavakEgsApiService.sendOtp(phoneController.text);
 
-      if (response.isSuccess) {
+      if (response.status == ApiStatus.success) {
         // Navigate to OTP screen with phone number and name
         Get.toNamed(
           RouterUtils.otp,
@@ -56,7 +57,9 @@ class SignupController extends GetxController {
         SnackBarUtils.showApiFailed(
           error: ApiError(
             title: 'Error',
-            message: response.message ?? 'Failed to send OTP',
+            message: response.message.isNotEmpty
+                ? response.message
+                : 'Failed to send OTP',
           ),
         );
       }

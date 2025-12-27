@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -189,8 +190,9 @@ class DeepLinkService {
         bool gotProfile = false;
         for (int attempt = 1; attempt <= profileAttempts; attempt++) {
           try {
-            final profileResponse = await AavakEgsApiService.getProfile(accessToken);
-            if (profileResponse.isSuccess && profileResponse.data != null) {
+            final profileResponse = await AavakEgsApiService.getProfile();
+            if (profileResponse.status == ApiStatus.success &&
+                profileResponse.data != null) {
               hashToken = profileResponse.data!.hashToken;
               gotProfile = true;
               if (hashToken != null && hashToken.isNotEmpty) {

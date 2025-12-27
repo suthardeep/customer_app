@@ -27,11 +27,14 @@ class ApiConst {
   };
 
   /// ++++++++++++++++++++++ Auth Endpoints +++++++++++++++++++++++
-  static const String verifyOtp = "auth/verify";
+  static const String sendOtp = "auth/send-otp";
+  static const String verifyOtp = "auth/verify-otp";
   static const String register = "auth/register";
   static const String login = "auth/login";
   static const String logout = "auth/logout";
-  static const String getProfile = "/profile";
+  static const String refreshToken = "auth/refresh-token";
+  static const String getProfile = "auth/profile";
+  static const String crossAppLogin = "auth/cross-app-login";
 
   // Add your API endpoints here
   // static const String getUserDetails = "user/details";

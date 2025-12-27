@@ -16,44 +16,32 @@ class SnackBarUtils {
     toastification.dismissAll();
     toastification.show(
       backgroundColor: color ?? Colors.green,
-      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 30),
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 15),
       borderSide: BorderSide.none,
       showProgressBar: false,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CustomText(
-            text: title,
-            color: textColor ?? Colors.white,
-          ),
+          CustomText(text: title, color: textColor ?? Colors.white, fontSize: 16),
           if (message != null)
-            CustomText(
-              text: message,
-              color: textColor ?? Colors.white,
-            )
+            CustomText(text: message, color: textColor ?? Colors.white, fontSize: 12),
         ],
-      ),
+      ).paddingSymmetric(vertical: 4),
       type: ToastificationType.info,
       closeButton: const ToastCloseButton(showType: CloseButtonShowType.none),
-      autoCloseDuration: const Duration(seconds: 10),
+      autoCloseDuration: const Duration(seconds: 3),
       icon: const SizedBox(),
       animationBuilder: (context, animation, alignment, child) {
         var begin = const Offset(0.0, -1.0);
         var end = const Offset(0.0, 0.0);
         var tween = Tween(begin: begin, end: end);
         var offsetAnimation = animation.drive(tween);
-        return SlideTransition(
-          position: offsetAnimation,
-          child: child,
-        );
+        return SlideTransition(position: offsetAnimation, child: child);
       },
     );
   }
 
-  static void showApiSuccess({
-    String? title,
-    String? message,
-  }) {
+  static void showApiSuccess({String? title, String? message}) {
     if (Get.context != null) {
       toastification.dismissAll();
       toastification.show(
@@ -66,10 +54,7 @@ class SnackBarUtils {
           color: Colors.white,
           fontWeight: FontWeight.bold,
         ),
-        description: CustomText(
-          text: message ?? "",
-          color: Colors.white,
-        ),
+        description: CustomText(text: message ?? "", color: Colors.white),
         type: ToastificationType.info,
         closeButton: const ToastCloseButton(showType: CloseButtonShowType.none),
         autoCloseDuration: const Duration(seconds: 2),
@@ -79,10 +64,7 @@ class SnackBarUtils {
           var end = const Offset(0.0, 0.0);
           var tween = Tween(begin: begin, end: end);
           var offsetAnimation = animation.drive(tween);
-          return SlideTransition(
-            position: offsetAnimation,
-            child: child,
-          );
+          return SlideTransition(position: offsetAnimation, child: child);
         },
       );
     }
@@ -106,10 +88,7 @@ class SnackBarUtils {
         color: Colors.white,
         fontWeight: FontWeight.bold,
       ),
-      description: CustomText(
-        text: error.message,
-        color: Colors.white,
-      ),
+      description: CustomText(text: error.message, color: Colors.white),
       type: ToastificationType.error,
       closeButton: const ToastCloseButton(showType: CloseButtonShowType.none),
       autoCloseDuration: const Duration(seconds: 2),
@@ -119,12 +98,8 @@ class SnackBarUtils {
         var end = const Offset(0.0, 0.0);
         var tween = Tween(begin: begin, end: end);
         var offsetAnimation = animation.drive(tween);
-        return SlideTransition(
-          position: offsetAnimation,
-          child: child,
-        );
+        return SlideTransition(position: offsetAnimation, child: child);
       },
     );
   }
 }
-
