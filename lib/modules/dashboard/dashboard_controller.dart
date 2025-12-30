@@ -1,5 +1,6 @@
 import 'package:aavak_egs/modules/explore/explore_screen.dart';
 import 'package:aavak_egs/modules/home/home_screen.dart';
+import 'package:aavak_egs/modules/profile/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/services/auth_service.dart';
@@ -56,10 +57,7 @@ class DashboardController extends GetxController {
           width: Get.width,
         ); // Placeholder for Cart Screen
       case 3:
-        return SizedBox(
-          height: Get.height,
-          width: Get.width,
-        ); // Placeholder for Profile Screen
+        return const ProfileScreen(); // Placeholder for Profile Screen
       default:
         return const HomeScreen();
     }

@@ -28,6 +28,8 @@ import 'package:aavak_egs/modules/product/product_detail_screen.dart';
 import 'package:aavak_egs/modules/product/product_detail_controller.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_screen.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_controller.dart';
+import 'package:aavak_egs/modules/profile/profile_controller.dart';
+import 'package:aavak_egs/modules/profile/profile_screen.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_detail_screen.dart';
 import 'package:aavak_egs/modules/cart/cart_screen.dart';
 
@@ -58,6 +60,7 @@ class RouterUtils {
   static String get wishlistDetail => "/wishlist_detail";
   static String get cart => "/cart";
   static String get searchScreen => "/search_screen";
+  static String get profile => "/profile";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -148,6 +151,11 @@ class RouterUtils {
       name: searchScreen,
       page: () => const SearchScreen(),
       binding: BindingsBuilder(() => Get.lazyPut(() => SearchScreenController())),
+    ),
+    GetPage(
+      name: profile,
+      page: () => const ProfileScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => ProfileController())),
     ),
     // Add more routes as needed
     // GetPage(
