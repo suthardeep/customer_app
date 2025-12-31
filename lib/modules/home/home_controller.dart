@@ -11,6 +11,7 @@ import 'package:aavak_egs/api/api_error.dart';
 import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/profile_response.dart';
 import 'package:aavak_egs/models/address_model.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/widgets/location_bottom_sheet.dart';
 
 class HomeController extends GetxController {
@@ -67,7 +68,7 @@ class HomeController extends GetxController {
     Get.bottomSheet(
       const LocationBottomSheet(),
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
     );
   }
 
@@ -156,11 +157,11 @@ class HomeController extends GetxController {
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.black)),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.black)),
           ),
           TextButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('Logout', style: TextStyle(color: Colors.black)),
+            child: const Text('Logout', style: TextStyle(color: AppColors.black)),
           ),
         ],
       ),

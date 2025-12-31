@@ -21,12 +21,13 @@ class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: Colors.white,
-      foregroundColor: Colors.black,
-      surfaceTintColor: Colors.white,
+      backgroundColor: AppColors.lightSurface,
+      foregroundColor: AppColors.lightText,
+      surfaceTintColor: AppColors.lightSurface,
       elevation: 0,
       centerTitle: false,
       automaticallyImplyLeading: false,
+      titleSpacing: showBack ? 0 : 16,
       leading: showBack
           ? InkWell(
               onTap: () => Navigator.of(context).maybePop(),
@@ -39,7 +40,7 @@ class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
       title:
           titleWidget ??
           (title != null
-              ? Text(title!, style: const TextStyle(color: Colors.black))
+              ? Text(title!, style: const TextStyle(color: AppColors.lightText))
               : null),
       actions: actions,
       bottom: showBottomDivider

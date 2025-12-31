@@ -1,4 +1,5 @@
 import 'package:aavak_egs/custom/custom_appbar.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -16,7 +17,7 @@ class ProfileScreen extends GetView<ProfileController> {
 
     return Scaffold(
       backgroundColor: Color(0xFFF5F5F5),
-      appBar: SimpleAppBar(title: 'Profile', showBack: true, showBottomDivider: true),
+      appBar: SimpleAppBar(title: 'Profile', showBack: false, showBottomDivider: true),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,7 +32,7 @@ class ProfileScreen extends GetView<ProfileController> {
                   child: ActionTile(
                     icon: Icons.shopping_bag_outlined,
                     label: 'My order',
-                    onTap: () => Get.toNamed(RouterUtils.cart),
+                    onTap: () => Get.toNamed(RouterUtils.orders),
                   ),
                 ),
                 Expanded(
@@ -54,19 +55,19 @@ class ProfileScreen extends GetView<ProfileController> {
                   title: 'Address',
                   onTap: () {},
                 ),
-                const Divider(height: 1),
+                const DividerLine(),
                 ProfileListTile(
                   icon: Icons.favorite_border,
                   title: 'My wishlist',
                   onTap: () => Get.toNamed(RouterUtils.wishlist),
                 ),
-                const Divider(height: 1),
+                const DividerLine(),
                 ProfileListTile(
                   icon: Icons.subscriptions_outlined,
                   title: 'Subscription',
                   onTap: () {},
                 ),
-                const Divider(height: 1),
+                const DividerLine(),
                 ProfileListTile(
                   icon: Icons.feedback_outlined,
                   title: 'Feedback & Suggestion',
@@ -84,13 +85,14 @@ class ProfileScreen extends GetView<ProfileController> {
                   title: 'Studio',
                   onTap: () {},
                 ),
-                const Divider(height: 1),
+
+                const DividerLine(),
                 ProfileListTile(
                   icon: Icons.storefront_outlined,
                   title: 'Become a Seller',
                   onTap: () {},
                 ),
-                const Divider(height: 1),
+                const DividerLine(),
                 ProfileListTile(icon: Icons.link, title: 'Referral link', onTap: () {}),
               ],
             ),
@@ -116,13 +118,13 @@ class ProfileScreen extends GetView<ProfileController> {
                   title: 'Support',
                   onTap: () {},
                 ),
-                const Divider(height: 1),
+                const DividerLine(),
                 ProfileListTile(
                   icon: Icons.description_outlined,
                   title: 'Term & Conditions',
                   onTap: () {},
                 ),
-                const Divider(height: 1),
+                const DividerLine(),
                 ProfileListTile(
                   icon: Icons.feedback_outlined,
                   title: 'Feedback & Suggestion',
@@ -138,7 +140,7 @@ class ProfileScreen extends GetView<ProfileController> {
                 onTap: () => ctrl.logout(),
                 child: const Text(
                   'Logout',
-                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -151,7 +153,7 @@ class ProfileScreen extends GetView<ProfileController> {
 
   Widget _buildProfileHeader(ProfileController ctrl) {
     return Container(
-      color: Colors.white,
+      color: AppColors.lightSurface,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       child: Row(
         children: [
@@ -162,17 +164,19 @@ class ProfileScreen extends GetView<ProfileController> {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [Colors.blue.shade300, Colors.purple.shade300],
-                  ),
+                  gradient: LinearGradient(colors: [AppColors.info, AppColors.primary]),
                 ),
                 child: CircleAvatar(
                   radius: 36,
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppColors.lightSurface,
                   child: CircleAvatar(
                     radius: 32,
-                    backgroundColor: Colors.grey[200],
-                    child: Icon(Icons.person, size: 36, color: Colors.grey[700]),
+                    backgroundColor: AppColors.lightBackground,
+                    child: Icon(
+                      Icons.person,
+                      size: 36,
+                      color: AppColors.lightTextSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -183,11 +187,15 @@ class ProfileScreen extends GetView<ProfileController> {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: Colors.green,
+                    color: AppColors.success,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(color: AppColors.lightOnPrimary, width: 2),
                   ),
-                  child: const Icon(Icons.check, size: 14, color: Colors.white),
+                  child: const Icon(
+                    Icons.check,
+                    size: 14,
+                    color: AppColors.lightOnPrimary,
+                  ),
                 ),
               ),
               Positioned(
@@ -198,11 +206,17 @@ class ProfileScreen extends GetView<ProfileController> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.lightSurface,
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: Colors.grey.shade200, blurRadius: 4)],
+                      boxShadow: [
+                        BoxShadow(color: AppColors.lightBackground, blurRadius: 4),
+                      ],
                     ),
-                    child: const Icon(Icons.edit, size: 16, color: Colors.black54),
+                    child: const Icon(
+                      Icons.edit,
+                      size: 16,
+                      color: AppColors.lightTextSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -221,14 +235,19 @@ class ProfileScreen extends GetView<ProfileController> {
                   const SizedBox(height: 6),
                   Text(
                     ctrl.email.value,
-                    style: const TextStyle(fontSize: 14, color: Colors.black54),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.lightTextSecondary,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Completed',
                     style: TextStyle(
                       fontSize: 12,
-                      color: ctrl.isCompleted.value ? Colors.green : Colors.orange,
+                      color: ctrl.isCompleted.value
+                          ? AppColors.success
+                          : AppColors.accent,
                     ),
                   ),
                 ],

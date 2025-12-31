@@ -1,4 +1,6 @@
 import 'package:aavak_egs/custom/custom_appbar.dart';
+import 'package:aavak_egs/theme/app_colors.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_controller.dart';
@@ -13,7 +15,7 @@ class WishlistScreen extends GetView<WishlistController> {
         ? Get.find<WishlistController>()
         : Get.put(WishlistController(), permanent: true);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       appBar: SimpleAppBar(title: 'Wishlist', showBack: true),
       body: Obx(() {
         final lists = ctrl.wishlists;
@@ -46,7 +48,7 @@ class WishlistScreen extends GetView<WishlistController> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      color: Colors.white,
+                      color: AppColors.white,
                       child: Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: Column(
@@ -73,18 +75,19 @@ class WishlistScreen extends GetView<WishlistController> {
                                 if (prod != null) {
                                   return ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      prod.imageUrl,
-
+                                    child: CachedNetworkImage(
+                                      imageUrl: prod.imageUrl,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (context, e, s) =>
-                                          Container(color: Colors.grey[200]),
+                                      placeholder: (context, url) =>
+                                          Container(color: AppColors.lightBackground),
+                                      errorWidget: (context, url, error) =>
+                                          Container(color: AppColors.lightBackground),
                                     ),
                                   );
                                 }
                                 return Container(
                                   decoration: BoxDecoration(
-                                    color: Colors.grey[200],
+                                    color: AppColors.lightBackground,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                 );
@@ -99,7 +102,7 @@ class WishlistScreen extends GetView<WishlistController> {
                                 Text(
                                   w.title,
                                   style: const TextStyle(
-                                    color: Colors.black,
+                                    color: AppColors.black,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -111,7 +114,7 @@ class WishlistScreen extends GetView<WishlistController> {
                                   () => Text(
                                     '${w.productIds.length} items',
                                     style: const TextStyle(
-                                      color: Colors.black54,
+                                      color: AppColors.lightTextSecondary,
                                       fontSize: 12,
                                     ),
                                   ),

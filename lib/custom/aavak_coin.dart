@@ -16,17 +16,21 @@ class AavakCoin extends StatelessWidget {
         height: size,
         width: size,
         decoration: BoxDecoration(
-          color: Colors.amber,
+          color: AppColors.amber,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlphaOpacity(0.2),
+              color: AppColors.black.withAlphaOpacity(0.2),
               blurRadius: 1,
               offset: const Offset(0, 1),
             ),
           ],
         ),
-        child: Icon(Icons.currency_rupee_rounded, size: size * 0.7, color: Colors.white),
+        child: Icon(
+          Icons.currency_rupee_rounded,
+          size: size * 0.7,
+          color: AppColors.white,
+        ),
       ),
     );
   }

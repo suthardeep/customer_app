@@ -101,7 +101,7 @@ class ProductCard extends StatelessWidget {
 
               if (displayedQty == 0) {
                 return Material(
-                  color: Colors.white,
+                  color: AppColors.lightSurface,
                   borderRadius: BorderRadius.circular(6),
                   child: InkWell(
                     onTap: () {
@@ -121,14 +121,14 @@ class ProductCard extends StatelessWidget {
                     child: Ink(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.lightSurface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.blue.shade100),
+                        border: Border.all(color: AppColors.info),
                       ),
                       child: Text(
                         'ADD',
                         style: TextStyle(
-                          color: Colors.blue,
+                          color: AppColors.info,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -161,7 +161,7 @@ class ProductCard extends StatelessWidget {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        child: Icon(Icons.remove, color: Colors.white, size: 16),
+                        child: Icon(Icons.remove, color: AppColors.white, size: 16),
                       ),
                     ),
                     Container(
@@ -169,7 +169,7 @@ class ProductCard extends StatelessWidget {
                       child: Text(
                         displayedQty.toString(),
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
                         ),
@@ -193,7 +193,7 @@ class ProductCard extends StatelessWidget {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        child: Icon(Icons.add, color: Colors.white, size: 16),
+                        child: Icon(Icons.add, color: AppColors.white, size: 16),
                       ),
                     ),
                   ],
@@ -216,7 +216,7 @@ class ProductCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.blue.shade50,
+              color: AppColors.chipSelected,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -224,7 +224,7 @@ class ProductCard extends StatelessWidget {
               children: [
                 Text(
                   'Earn ${product.earnPoints.toString().padLeft(2, '0')}',
-                  style: TextStyle(fontSize: 11, color: Colors.blue),
+                  style: TextStyle(fontSize: 11, color: AppColors.blue),
                 ),
                 const SizedBox(width: 6),
                 AavakCoin(size: 12),
@@ -303,7 +303,7 @@ class ProductCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             'Delivery by 5th Dec',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            style: TextStyle(color: AppColors.lightTextSecondary, fontSize: 12),
           ),
         ],
       ),

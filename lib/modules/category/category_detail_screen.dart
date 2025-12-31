@@ -15,9 +15,12 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
     return SafeArea(
       top: false,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.lightSurface,
         appBar: SimpleAppBar(
-          titleWidget: Text("Category", style: const TextStyle(color: Colors.black)),
+          titleWidget: Text(
+            "Category",
+            style: const TextStyle(color: AppColors.lightText),
+          ),
 
           showBack: true,
           actions: [
@@ -26,14 +29,14 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
                 Get.toNamed(RouterUtils.wishlist);
               },
               icon: Icon(Icons.favorite_border_rounded),
-              color: Colors.black,
+              color: AppColors.lightText,
             ),
             IconButton(
               onPressed: () {
                 Get.toNamed(RouterUtils.searchScreen);
               },
               icon: const Icon(Icons.search),
-              color: Colors.black,
+              color: AppColors.lightText,
             ),
           ],
         ),

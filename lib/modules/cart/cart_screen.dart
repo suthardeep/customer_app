@@ -1,6 +1,7 @@
 import 'package:aavak_egs/const/asset_const.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/utils/extension.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/models/cart_item.dart';
@@ -142,7 +143,16 @@ class CartScreen extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.network(item.imageUrl, fit: BoxFit.cover),
+                  child: CachedNetworkImage(
+                    imageUrl: item.imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) =>
+                        Container(color: AppColors.lightBackground),
+                    errorWidget: (context, url, error) => Container(
+                      color: AppColors.lightBackground,
+                      child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

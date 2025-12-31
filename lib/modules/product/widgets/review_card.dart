@@ -1,3 +1,5 @@
+import 'package:aavak_egs/theme/app_colors.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class ReviewCard extends StatelessWidget {
@@ -92,7 +94,7 @@ class ReviewCard extends StatelessWidget {
                         5,
                         (i) => Icon(
                           i < rating ? Icons.star : Icons.star_border,
-                          color: Colors.orange,
+                          color: AppColors.accent,
                           size: 14,
                         ),
                       ),
@@ -108,16 +110,23 @@ class ReviewCard extends StatelessWidget {
           if (imageUrl != null && imageUrl!.isNotEmpty)
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                imageUrl!,
+              child: CachedNetworkImage(
+                imageUrl: imageUrl!,
                 height: 120,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
+                placeholder: (context, url) => Container(
                   height: 120,
-                  color: Colors.grey[200],
+                  color: AppColors.lightBackground,
                   child: const Center(
-                    child: Icon(Icons.broken_image, color: Colors.grey),
+                    child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  height: 120,
+                  color: AppColors.lightBackground,
+                  child: const Center(
+                    child: Icon(Icons.broken_image, color: AppColors.lightTextSecondary),
                   ),
                 ),
               ),
@@ -127,7 +136,7 @@ class ReviewCard extends StatelessWidget {
               height: 120,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
-                color: Colors.grey[200],
+                color: AppColors.lightBackground,
               ),
               child: const Center(child: Icon(Icons.image, color: Colors.grey, size: 40)),
             ),

@@ -18,7 +18,7 @@ class HomeScreen extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -43,7 +43,7 @@ class HomeScreen extends GetView<HomeController> {
               _buildSectionTitle(
                 'Trending Products',
                 icon: Icons.whatshot,
-                iconColor: Colors.orange,
+                iconColor: AppColors.orange,
               ),
               const SizedBox(height: 12),
               _buildTrendingProductsGrid(),
@@ -82,14 +82,14 @@ class HomeScreen extends GetView<HomeController> {
                   if (controller.addresses.isEmpty) {
                     return const Text(
                       'Location not set',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(color: AppColors.grey, fontSize: 12),
                     );
                   }
                   final a = controller.addresses[controller.selectedAddressIndex.value];
                   final short = '${a.displayLine.split(',').first}, ${a.city}';
                   return Text(
                     short,
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    style: const TextStyle(color: AppColors.grey, fontSize: 12),
                   );
                 }),
               ],
@@ -100,8 +100,8 @@ class HomeScreen extends GetView<HomeController> {
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: Colors.grey.shade200),
+                  color: AppColors.white,
+                  border: Border.all(color: AppColors.lightBorder),
                 ),
                 child: IconButton(
                   padding: EdgeInsets.zero,
@@ -110,7 +110,7 @@ class HomeScreen extends GetView<HomeController> {
                     AssetConst.notificationIcon,
                     width: 20,
                     height: 20,
-                    colorFilter: const ColorFilter.mode(Colors.black, BlendMode.srcIn),
+                    colorFilter: const ColorFilter.mode(AppColors.black, BlendMode.srcIn),
                   ),
                   onPressed: () {},
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -119,7 +119,7 @@ class HomeScreen extends GetView<HomeController> {
               const SizedBox(width: 8),
               CoinBalanceBadge(label: '120', coinSize: 40, showGoldenBottom: true),
               IconButton(
-                icon: const Icon(Icons.logout, color: Colors.black),
+                icon: const Icon(Icons.logout, color: AppColors.black),
                 onPressed: controller.logout,
               ),
             ],
@@ -140,9 +140,9 @@ class HomeScreen extends GetView<HomeController> {
         textEditingController: TextEditingController(),
         hintText: 'Search for "Casual Shirts"',
         prefixIcon: Icons.search,
-        textColor: Colors.black,
+        textColor: AppColors.black,
         suffixIcon: Icon(Icons.mic_none),
-        borderColor: Colors.grey,
+        borderColor: AppColors.grey,
       ).paddingSymmetric(horizontal: 16.0),
     );
   }
@@ -154,7 +154,7 @@ class HomeScreen extends GetView<HomeController> {
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: Colors.black,
+        color: AppColors.black,
         image: const DecorationImage(
           image: NetworkImage('https://picsum.photos/800/400?image=9'),
           fit: BoxFit.cover,
@@ -258,13 +258,13 @@ class HomeScreen extends GetView<HomeController> {
       child: Row(
         children: [
           _buildPosterCard(
-            Colors.red.shade100,
+            const Color(0xFFFFCDD2),
             "FLASH\nSALE",
             "https://picsum.photos/150/200?image=10",
           ),
           const SizedBox(width: 12),
           _buildPosterCard(
-            Colors.grey.shade200,
+            AppColors.lightBackground,
             "WINTER\nCOLLECTION",
             "https://picsum.photos/150/200?image=11",
           ),
@@ -293,8 +293,8 @@ class HomeScreen extends GetView<HomeController> {
         style: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.bold,
-          color: Colors.white,
-          shadows: [Shadow(blurRadius: 2, color: Colors.black45)],
+          color: AppColors.white,
+          shadows: [Shadow(blurRadius: 2, color: AppColors.lightShadow)],
         ),
       ),
     );

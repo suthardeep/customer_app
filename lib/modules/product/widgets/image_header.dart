@@ -1,6 +1,7 @@
 import 'package:aavak_egs/custom/aavak_coin.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/utils/extension.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/product/product_detail_controller.dart';
@@ -29,11 +30,17 @@ class ImageCarousel extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      color: Colors.grey[100],
-                      child: Image.network(
-                        img,
+                      color: AppColors.lightBackground,
+                      child: CachedNetworkImage(
+                        imageUrl: img,
                         fit: BoxFit.cover,
                         width: double.infinity,
+                        placeholder: (context, url) =>
+                            Container(color: AppColors.lightBackground),
+                        errorWidget: (context, url, error) => Container(
+                          color: AppColors.lightBackground,
+                          child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                        ),
                       ),
                     ),
                   ),

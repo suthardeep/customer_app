@@ -59,7 +59,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
   @override
   Widget build(BuildContext context) {
     final Color resolvedTextColor =
-        widget.textColor ?? (widget.isFilled ? Colors.black : Colors.white);
+        widget.textColor ??
+        (widget.isFilled ? AppColors.lightText : AppColors.lightOnPrimary);
     final Color resolvedFillColor = widget.fillColor ?? context.cardColor;
     final Color resolvedBorderColor = widget.borderColor ?? context.borderColor;
 

@@ -135,7 +135,7 @@ class _ColorSelection extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.black,
+            color: AppColors.lightText,
           ),
         ),
         const SizedBox(height: 8),
@@ -152,11 +152,11 @@ class _ColorSelection extends StatelessWidget {
                     border: Border.all(
                       color: controller.selectedColorIndex.value == index
                           ? AppColors.favoriteBlue
-                          : Colors.grey[300]!,
+                          : AppColors.lightBorder,
                       width: controller.selectedColorIndex.value == index ? 2 : 1,
                     ),
                     borderRadius: BorderRadius.circular(8),
-                    color: Colors.grey[100],
+                    color: AppColors.lightBackground,
                   ),
                   child: Center(
                     child: Container(
@@ -180,15 +180,15 @@ class _ColorSelection extends StatelessWidget {
   Color _getColorFromName(String colorName) {
     switch (colorName.toLowerCase()) {
       case 'white':
-        return Colors.white;
+        return AppColors.lightOnPrimary;
       case 'beige':
         return const Color(0xFFF5F5DC);
       case 'pink':
-        return Colors.pink[100]!;
+        return const Color(0xFFF8BBD0);
       case 'blue':
-        return Colors.blue[100]!;
+        return const Color(0xFFBBDEFB);
       default:
-        return Colors.grey;
+        return AppColors.lightTextSecondary;
     }
   }
 }

@@ -7,6 +7,14 @@ class AppColors {
   static Color get primary => favoriteBlue;
 
   static const Color black = Color(0xFF000000);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color transparent = Color(0x00000000);
+  static const Color amber = Color(0xFFFFC107);
+  static const Color grey = Color(0xFF9E9E9E);
+  static const Color orange = Color(0xFFFF9800);
+  static const Color blue = Color(0xFF2196F3);
+  static const Color red = Color(0xFFF44336);
+  static const Color green = Color(0xFF4CAF50);
 
   // Accent Colors
   static const Color accent = Color(0xFFCCBF2A);

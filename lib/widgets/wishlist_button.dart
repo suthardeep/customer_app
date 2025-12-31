@@ -184,7 +184,7 @@ class WishlistButton extends StatelessWidget {
         onTap: () => _openPicker(context, ctrl),
         child: Icon(
           inAny ? Icons.favorite : Icons.favorite_border,
-          color: inAny ? AppColors.favoriteBlue : Colors.grey.shade700,
+          color: inAny ? AppColors.favoriteBlue : AppColors.lightTextSecondary,
           size: size * 0.8,
         ),
       );
