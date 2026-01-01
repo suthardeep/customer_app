@@ -36,6 +36,7 @@ class AppColors {
   static const Color featuredBackground = Color(0xFFF3E5F5);
   static const Color favoriteBlue = Color(0xFF0083B3);
   static const Color borderBlue = Color(0xFF008CBF);
+  static const Color seeAllBlue = Color(0xFF0F4475);
   static const Color deepTeal = Color(0xFF004F6C);
   static const Color dangerPink = Color(0xFFFF2D55);
   static const Color greyC6 = Color(0xFFC6C6C6);

@@ -46,10 +46,7 @@ class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
       bottom: showBottomDivider
           ? PreferredSize(
               preferredSize: const Size.fromHeight(1),
-              child: Container(
-                color: AppColors.borderEE,
-                height: 1,
-              ).paddingSymmetric(vertical: 5),
+              child: Container(color: AppColors.borderEE, height: 1).paddingOnly(top: 5),
             )
           : null,
     );

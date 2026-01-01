@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:aavak_egs/data/mock_products.dart';
 
+enum OrderStatus { packed, shipped, outForDelivery, delivered }
+
 class OrderItem {
   final String id;
   final String name;
@@ -10,6 +12,15 @@ class OrderItem {
   final int coinsEarned;
   final bool showFullMessage;
 
+  // New fields
+  final double price;
+  final int quantity;
+  final String trackingId;
+  final String shippingName;
+  final String shippingAddress;
+  final String shippingPhone;
+  final OrderStatus status;
+
   OrderItem({
     required this.id,
     required this.name,
@@ -18,6 +29,14 @@ class OrderItem {
     required this.rating,
     required this.coinsEarned,
     this.showFullMessage = true,
+    // new defaults
+    this.price = 0.0,
+    this.quantity = 1,
+    this.trackingId = '',
+    this.shippingName = '',
+    this.shippingAddress = '',
+    this.shippingPhone = '',
+    this.status = OrderStatus.packed,
   });
 }
 
@@ -40,18 +59,27 @@ class OrdersController extends GetxController {
       // Use mock products data
       final List<bool> showFullMessages = [true, false, true, false, true];
 
-      orders.value = List.generate(
-        mockProducts.length,
-        (index) => OrderItem(
-          id: mockProducts[index].id,
-          name: mockProducts[index].title,
-          image: mockProducts[index].imageUrl,
-          deliveredDate: DateTime.now().subtract(Duration(days: index + 1)),
+      orders.value = List.generate(mockProducts.length, (index) {
+        final prod = mockProducts[index];
+        final status = OrderStatus.values[index % OrderStatus.values.length];
+        return OrderItem(
+          id: prod.id,
+          name: prod.title,
+          image: prod.imageUrl,
+          deliveredDate: DateTime.now().add(Duration(days: (index % 5) + 3)),
           rating: 4.0 + (index % 2) * 1.0,
-          coinsEarned: (mockProducts[index].earnPoints) * (index + 1) ~/ 2,
+          coinsEarned: (prod.earnPoints) * (index + 1) ~/ 2,
           showFullMessage: showFullMessages[index % showFullMessages.length],
-        ),
-      );
+          price: prod.price,
+          quantity: 1 + (index % 3),
+          trackingId: 'XPS${5756867 + index}',
+          shippingName: 'John Deo',
+          shippingAddress:
+              '25, Green Valley Lane, Near Sunset Park, City Center, Springfield, 62704',
+          shippingPhone: '1234567890',
+          status: status,
+        );
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch orders: $e');
     } finally {
