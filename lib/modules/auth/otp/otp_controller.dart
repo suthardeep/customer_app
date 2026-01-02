@@ -84,6 +84,7 @@ class OtpController extends GetxController {
       final response = await AavakEgsApiService.verifyOtp(
         phone: phoneNumber.value,
         otp: otpController.text,
+        name: userName.value,
       );
       if (response.status == ApiStatus.success && response.data != null) {
         final data = response.data as Map<String, dynamic>;

@@ -41,7 +41,7 @@ class SignupController extends GetxController {
 
     try {
       // Call API to create account and send OTP
-      final response = await AavakEgsApiService.sendOtp(phoneController.text);
+      final response = await AavakEgsApiService.sendOtp(phoneController.text,true);
 
       if (response.status == ApiStatus.success) {
         // Navigate to OTP screen with phone number and name
@@ -49,7 +49,7 @@ class SignupController extends GetxController {
           RouterUtils.otp,
           arguments: {
             'phone': phoneController.text,
-            'name': nameController.text,
+            'name': nameController.text.trim(),
             'isSignup': true,
           },
         );

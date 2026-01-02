@@ -54,12 +54,16 @@ class AavakEgsApiService {
   }
 
   // Send OTP
-  static Future<ApiRes<dynamic>> sendOtp(String phone) async {
+  static Future<ApiRes<dynamic>> sendOtp(String phone, [bool isSignup = false]) async {
     try {
       final formattedPhone = _formatPhoneNumber(phone);
 
       final endPoint = ApiConst.sendOtp;
-      final bodyMap = {'phone': formattedPhone};
+      final bodyMap = {
+        'phone': formattedPhone,
+        "isNewUser": isSignup,
+        "userType": "customer",
+      };
 
       final apiRes = await Api.client.post<dynamic>(
         requestBody: bodyMap,
@@ -76,6 +80,7 @@ class AavakEgsApiService {
   static Future<ApiRes<dynamic>> verifyOtp({
     required String phone,
     required String otp,
+    String? name,
   }) async {
     try {
       final formattedPhone = _formatPhoneNumber(phone);
@@ -86,6 +91,7 @@ class AavakEgsApiService {
       final bodyMap = {
         'phone': formattedPhone,
         'otp': otp,
+        'fullName': name,
         'deviceId': deviceId,
         'fcmToken': fcmToken,
         'platform': platform,

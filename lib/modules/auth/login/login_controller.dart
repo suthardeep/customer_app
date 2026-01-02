@@ -58,7 +58,19 @@ class LoginController extends GetxController {
       final response = await AavakEgsApiService.sendOtp(phoneController.text);
 
       if (response.status == ApiStatus.success) {
-        Get.toNamed(RouterUtils.otp, arguments: phoneController.text);
+        if (response.data != null) {
+          final data = response.data as Map<String, dynamic>;
+          final isNewUser = data['isNewUser'] as bool? ?? false;
+          if (isNewUser) {
+            SnackBarUtils.showSimple(
+              title: 'Info',
+              message: 'Phone number not registered. Please sign up first.',
+            );
+            Get.toNamed(RouterUtils.signup, arguments: phoneController.text);
+          } else {
+            Get.toNamed(RouterUtils.otp, arguments: phoneController.text);
+          }
+        }
       } else {
         SnackBarUtils.showApiFailed(
           error: ApiError(title: 'Error', message: response.message),
