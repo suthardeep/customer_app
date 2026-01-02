@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:aavak_egs/custom/custom_appbar.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -214,30 +216,26 @@ class ReturnOrderScreen extends GetView<ReturnOrderController> {
           onTap: () {
             // TODO: Implement image picker
           },
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 32),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: AppColors.borderEE,
-                width: 1.2,
-                style: BorderStyle.solid,
-              ),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              children: [
-                Icon(Icons.cloud_upload_outlined, size: 48, color: AppColors.grayAA),
-                const SizedBox(height: 12),
-                const Text(
-                  'Click here to upload images',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.grayAA,
-                    fontWeight: FontWeight.w400,
+          child: CustomPaint(
+            painter: DottedBorderPainter(),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
+              child: Column(
+                children: [
+                  Icon(Icons.cloud_upload_outlined, size: 48, color: AppColors.grayAA),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Click here to upload images',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.grayAA,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -406,4 +404,149 @@ class ReturnOrderScreen extends GetView<ReturnOrderController> {
       ),
     );
   }
+}
+
+class DottedBorderPainter extends CustomPainter {
+  final double borderRadius = 8;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.borderEE
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+
+    final double dashWidth = 4;
+    final double dashSpace = 3;
+    final double radius = borderRadius;
+
+    // Draw top-left corner arc
+    _drawDashedCornerArc(
+      canvas,
+      paint,
+      Offset(radius, radius),
+      radius,
+      180,
+      270,
+      dashWidth,
+      dashSpace,
+    );
+
+    // Draw top border
+    double startX = radius;
+    while (startX < size.width - radius) {
+      canvas.drawLine(Offset(startX, 0), Offset(startX + dashWidth, 0), paint);
+      startX += dashWidth + dashSpace;
+    }
+
+    // Draw top-right corner arc
+    _drawDashedCornerArc(
+      canvas,
+      paint,
+      Offset(size.width - radius, radius),
+      radius,
+      270,
+      360,
+      dashWidth,
+      dashSpace,
+    );
+
+    // Draw right border
+    double startY = radius;
+    while (startY < size.height - radius) {
+      canvas.drawLine(
+        Offset(size.width, startY),
+        Offset(size.width, startY + dashWidth),
+        paint,
+      );
+      startY += dashWidth + dashSpace;
+    }
+
+    // Draw bottom-right corner arc
+    _drawDashedCornerArc(
+      canvas,
+      paint,
+      Offset(size.width - radius, size.height - radius),
+      radius,
+      0,
+      90,
+      dashWidth,
+      dashSpace,
+    );
+
+    // Draw bottom border
+    double startX2 = size.width - radius;
+    while (startX2 > radius) {
+      canvas.drawLine(
+        Offset(startX2, size.height),
+        Offset(startX2 - dashWidth, size.height),
+        paint,
+      );
+      startX2 -= dashWidth + dashSpace;
+    }
+
+    // Draw bottom-left corner arc
+    _drawDashedCornerArc(
+      canvas,
+      paint,
+      Offset(radius, size.height - radius),
+      radius,
+      90,
+      180,
+      dashWidth,
+      dashSpace,
+    );
+
+    // Draw left border
+    double startY2 = size.height - radius;
+    while (startY2 > radius) {
+      canvas.drawLine(Offset(0, startY2), Offset(0, startY2 - dashWidth), paint);
+      startY2 -= dashWidth + dashSpace;
+    }
+  }
+
+  void _drawDashedCornerArc(
+    Canvas canvas,
+    Paint paint,
+    Offset center,
+    double radius,
+    double startAngle,
+    double endAngle,
+    double dashWidth,
+    double dashSpace,
+  ) {
+    const pi = 3.14159265359;
+    final angleDiff = (endAngle - startAngle) * (pi / 180);
+    final arcLength = radius * angleDiff;
+
+    double currentLength = 0;
+    bool isDash = true;
+
+    while (currentLength < arcLength) {
+      final segmentLength = isDash ? dashWidth : dashSpace;
+      final nextLength = (currentLength + segmentLength).clamp(0.0, arcLength);
+
+      if (isDash) {
+        final startAngleRad = startAngle * (pi / 180) + (currentLength / radius);
+        final endAngleRad = startAngle * (pi / 180) + (nextLength / radius);
+
+        final startPoint = Offset(
+          center.dx + radius * cos(startAngleRad),
+          center.dy + radius * sin(startAngleRad),
+        );
+        final endPoint = Offset(
+          center.dx + radius * cos(endAngleRad),
+          center.dy + radius * sin(endAngleRad),
+        );
+
+        canvas.drawLine(startPoint, endPoint, paint);
+      }
+
+      currentLength = nextLength;
+      isDash = !isDash;
+    }
+  }
+
+  @override
+  bool shouldRepaint(DottedBorderPainter oldDelegate) => false;
 }
