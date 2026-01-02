@@ -53,6 +53,7 @@ class AppColors {
 
   // Light Theme Colors
   static const Color lightBackground = Color(0xFFFAFAFA);
+  static const Color tACLightColor = Color(0xFFF9FCFF);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightCardBackground = Color(0xFFFFFFFF);
   static const Color lightOnPrimary = Color(0xFFFFFFFF);

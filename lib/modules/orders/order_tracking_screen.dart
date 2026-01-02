@@ -1,4 +1,7 @@
+import 'package:aavak_egs/custom/aavak_coin.dart';
 import 'package:aavak_egs/custom/custom_appbar.dart';
+import 'package:aavak_egs/custom/custom_button.dart';
+import 'package:aavak_egs/custom/custom_text.dart';
 import 'package:aavak_egs/theme/app_colors.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -9,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'package:aavak_egs/modules/orders/orders_controller.dart';
 import 'package:aavak_egs/modules/orders/order_progress_tracker.dart';
 import 'package:aavak_egs/modules/orders/order_updates_sheet.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 
 class OrderTrackingScreen extends StatelessWidget {
   final OrderItem order;
@@ -41,26 +45,31 @@ class OrderTrackingScreen extends StatelessWidget {
                     context,
                     progressStep,
                   ).paddingSymmetric(horizontal: 16),
+                  _ratingWidget().paddingSymmetric(horizontal: 16),
                   const SizedBox(height: 18),
                   const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
                   const SizedBox(height: 18),
                   _buildActionButtons().paddingSymmetric(horizontal: 16),
                   const SizedBox(height: 18),
                   _buildShippingAddress().paddingSymmetric(horizontal: 16),
+                  const SizedBox(height: 24),
+                  _completedActionButtons().paddingSymmetric(horizontal: 16),
                 ],
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
-          _buildSupportDownloadRow().paddingSymmetric(horizontal: 16, vertical: 12),
-          const SizedBox(height: 18),
-        ],
-      ),
+      bottomNavigationBar: order.status == OrderStatus.delivered
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
+                _buildSupportDownloadRow().paddingSymmetric(horizontal: 16, vertical: 12),
+                const SizedBox(height: 18),
+              ],
+            ),
     );
   }
 
@@ -254,141 +263,307 @@ class OrderTrackingScreen extends StatelessWidget {
         ? 0
         : (progressStep > filteredUpdates.length ? filteredUpdates.length : progressStep);
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Arriving On',
-              style: TextStyle(fontSize: 12, color: AppColors.grayAA),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              DateFormat('d MMM yyyy').format(order.deliveredDate),
-              style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.black),
-            ),
-            const SizedBox(height: 6),
-            TextButton(
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.white,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-                  ),
-                  builder: (c) => FractionallySizedBox(
-                    heightFactor: 0.68,
-                    child: OrderUpdatesSheet(
-                      progressStep: adjustedProgress,
-                      updates: filteredUpdates,
-                    ),
-                  ),
-                );
-              },
-              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: const [
-                  Text('See all updates', style: TextStyle(color: AppColors.seeAllBlue)),
-                  SizedBox(width: 6),
-                  RotatedBox(
-                    quarterTurns: 2,
-                    child: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 12,
-                      color: AppColors.seeAllBlue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text(
-              'Xpressbee Track ID',
-              style: TextStyle(fontSize: 12, color: AppColors.grayAA),
-            ),
-            const SizedBox(height: 6),
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  order.trackingId.isNotEmpty ? order.trackingId : '—',
+                  order.status == OrderStatus.delivered ? 'Delivered On' : 'Arriving On',
+                  style: TextStyle(fontSize: 12, color: AppColors.grayAA),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  DateFormat('d MMM yyyy').format(order.deliveredDate),
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.black,
                   ),
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () async {
-                    if (order.trackingId.isNotEmpty) {
-                      await Clipboard.setData(ClipboardData(text: order.trackingId));
-                      SnackBarUtils.showSimple(
-                        title: 'Copied',
-                        message: 'Tracking ID copied',
-                      );
-                    }
-                  },
-                  child: Icon(Icons.copy, size: 16, color: AppColors.grayAA),
+                const SizedBox(height: 6),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text(
+                  'Xpressbee Track ID',
+                  style: TextStyle(fontSize: 12, color: AppColors.grayAA),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Text(
+                      order.trackingId.isNotEmpty ? order.trackingId : '—',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.black,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () async {
+                        if (order.trackingId.isNotEmpty) {
+                          await Clipboard.setData(ClipboardData(text: order.trackingId));
+                          SnackBarUtils.showSimple(
+                            title: 'Copied',
+                            message: 'Tracking ID copied',
+                          );
+                        }
+                      },
+                      child: Icon(Icons.copy, size: 16, color: AppColors.grayAA),
+                    ),
+                  ],
                 ),
               ],
             ),
           ],
         ),
+        if (order.status == OrderStatus.delivered) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Exchange/ Return available till 12 November 2025',
+            style: TextStyle(fontSize: 12, color: AppColors.grayAA),
+          ),
+        ],
+        TextButton(
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.white,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+              ),
+              builder: (c) => FractionallySizedBox(
+                heightFactor: 0.68,
+                child: OrderUpdatesSheet(
+                  progressStep: adjustedProgress,
+                  updates: filteredUpdates,
+                ),
+              ),
+            );
+          },
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: const [
+              Text('See all updates', style: TextStyle(color: AppColors.seeAllBlue)),
+              SizedBox(width: 6),
+              RotatedBox(
+                quarterTurns: 2,
+                child: Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 12,
+                  color: AppColors.seeAllBlue,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildActionButtons() {
+  Widget _ratingWidget() {
+    if (order.status != OrderStatus.delivered) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            CustomText(
+              text: 'Rate This Product ',
+              fontWeight: FontWeight.w500,
+              color: AppColors.grayAA,
+            ),
+            ...List.generate(
+              5,
+              (index) => Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: Icon(Icons.star_outline, size: 24, color: AppColors.accent),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 2),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                AppColors.lightSurface,
+                AppColors.cyanLight,
+                AppColors.lightSurface,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: '🎉 '),
+                const TextSpan(
+                  text: 'You earn ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xff003D54),
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: AavakCoin(size: 12),
+                  ),
+                ),
+                TextSpan(
+                  text: '${order.coinsEarned}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xff003D54),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const TextSpan(
+                  text: ' Coins in this purchase. ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xff003D54),
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const TextSpan(text: '🎉'),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 6),
+      ],
+    );
+  }
+
+  Widget _completedActionButtons() {
+    final isNotDelivered = order.status != OrderStatus.delivered;
+    if (isNotDelivered) {
+      return SizedBox.shrink();
+    }
     return Column(
       children: [
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.lightSurface,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: AppColors.lightText,
+              child: SizedBox(
+                width: double.infinity,
+                child: CustomRaisedButton(
+                  onTap: () {
+                    Get.toNamed(RouterUtils.returnOrder, arguments: order);
+                  },
+                  text: 'Return Order',
+                  isFilled: false,
+                  textColor: AppColors.black,
+                  bgBorderColor: AppColors.black,
+                  padding: 10,
+                  border: 10,
                 ),
-                onPressed: () {},
-                child: const Text('Cancel Order'),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.lightSurface,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: AppColors.lightText,
-                ),
-                onPressed: () {},
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.share_outlined, size: 20),
-                    SizedBox(width: 10),
-                    Text('Share'),
-                  ],
+              child: SizedBox(
+                width: double.infinity,
+                child: CustomRaisedButton(
+                  onTap: () {},
+                  text: 'Buy Again',
+                  isFilled: false,
+                  textColor: AppColors.black,
+                  bgBorderColor: AppColors.black,
+                  padding: 10,
+                  border: 10,
                 ),
               ),
             ),
           ],
         ),
+        const SizedBox(height: 18),
+        const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
+        const SizedBox(height: 18),
+        _buildPriceAndPayment().paddingSymmetric(horizontal: 16),
+        const SizedBox(height: 18),
+        _buildNeedHelp().paddingSymmetric(horizontal: 16),
+        SizedBox(height: 48),
       ],
     );
+  }
+
+  Widget _buildActionButtons() {
+    final isDelivered = order.status == OrderStatus.delivered;
+
+    if (isDelivered) {
+      return SizedBox.shrink();
+    } else {
+      // Side by side buttons for incomplete orders
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: CustomRaisedButton(
+                    onTap: () {},
+                    text: 'Cancel Order',
+                    isFilled: false,
+                    textColor: AppColors.black,
+                    bgBorderColor: AppColors.black,
+                    padding: 10,
+                    border: 10,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: CustomRaisedButton(
+                    onTap: () {},
+                    isFilled: false,
+                    textColor: AppColors.black,
+                    bgBorderColor: AppColors.black,
+                    padding: 10,
+                    border: 10,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.share_outlined, size: 20, color: AppColors.black),
+                        SizedBox(width: 10),
+                        CustomText(
+                          text: 'Share',
+                          color: AppColors.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
   }
 
   Widget _buildShippingAddress() {
@@ -451,6 +626,65 @@ class OrderTrackingScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildPriceAndPayment() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Total price ',
+              style: TextStyle(
+                fontSize: 16,
+                color: AppColors.grayAA,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '₹${order.price.toStringAsFixed(2)}',
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.black,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const Text(
+          'Paid by UPI',
+          style: TextStyle(
+            fontSize: 16,
+            color: AppColors.grayAA,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNeedHelp() {
+    return Center(
+      child: TextButton(
+        onPressed: () {},
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: const Text(
+          'Need Help?',
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.brandPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }
