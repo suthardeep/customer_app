@@ -3,6 +3,8 @@ import 'package:aavak_egs/data/mock_products.dart';
 
 enum OrderStatus { packed, shipped, outForDelivery, delivered }
 
+enum ReturnStatus { none, returnForReason, confirmPickup, preferredPayment }
+
 class OrderItem {
   final String id;
   final String name;
@@ -20,6 +22,7 @@ class OrderItem {
   final String shippingAddress;
   final String shippingPhone;
   final OrderStatus status;
+  final ReturnStatus returnStatus;
 
   OrderItem({
     required this.id,
@@ -37,7 +40,10 @@ class OrderItem {
     this.shippingAddress = '',
     this.shippingPhone = '',
     this.status = OrderStatus.packed,
+    this.returnStatus = ReturnStatus.none,
   });
+
+  bool get isReturning => returnStatus != ReturnStatus.none;
 }
 
 class OrdersController extends GetxController {
@@ -62,6 +68,11 @@ class OrdersController extends GetxController {
       orders.value = List.generate(mockProducts.length, (index) {
         final prod = mockProducts[index];
         final status = OrderStatus.values[index % OrderStatus.values.length];
+        // Set the 4th order (index 3) to have a return status for testing
+        // This order will be delivered status and show the return UI
+        final returnStatus = index == 3
+            ? ReturnStatus.confirmPickup
+            : ReturnStatus.none;
         return OrderItem(
           id: prod.id,
           name: prod.title,
@@ -78,6 +89,7 @@ class OrdersController extends GetxController {
               '25, Green Valley Lane, Near Sunset Park, City Center, Springfield, 62704',
           shippingPhone: '1234567890',
           status: status,
+          returnStatus: returnStatus,
         );
       });
     } catch (e) {

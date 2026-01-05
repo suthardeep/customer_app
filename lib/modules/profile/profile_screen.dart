@@ -183,19 +183,23 @@ class ProfileScreen extends GetView<ProfileController> {
               Positioned(
                 left: -6,
                 top: -6,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: AppColors.success,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.lightOnPrimary, width: 2),
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    size: 14,
-                    color: AppColors.lightOnPrimary,
-                  ),
+                child: Obx(
+                  () => ctrl.isCompleted.value
+                      ? Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: AppColors.success,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.lightOnPrimary, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            size: 14,
+                            color: AppColors.lightOnPrimary,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
               Positioned(
@@ -225,33 +229,43 @@ class ProfileScreen extends GetView<ProfileController> {
           const SizedBox(width: 12),
           Expanded(
             child: Obx(
-              () => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ctrl.name.value,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    ctrl.email.value,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.lightTextSecondary,
+              () => ctrl.isLoading.value
+                  ? const Center(
+                      child: SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          ctrl.name.value.isEmpty ? 'Guest User' : ctrl.name.value,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          ctrl.email.value.isEmpty && ctrl.mobile.value.isNotEmpty
+                              ? ctrl.mobile.value
+                              : ctrl.email.value,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.lightTextSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          ctrl.isCompleted.value ? 'Completed' : 'Incomplete',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ctrl.isCompleted.value
+                                ? AppColors.success
+                                : AppColors.accent,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Completed',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ctrl.isCompleted.value
-                          ? AppColors.success
-                          : AppColors.accent,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],

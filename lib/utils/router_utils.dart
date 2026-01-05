@@ -34,8 +34,8 @@ import 'package:aavak_egs/modules/wishlist/wishlist_detail_screen.dart';
 import 'package:aavak_egs/modules/cart/cart_screen.dart';
 import 'package:aavak_egs/modules/orders/orders_screen.dart';
 import 'package:aavak_egs/modules/orders/orders_controller.dart';
-import 'package:aavak_egs/modules/orders/return_order_screen.dart';
-import 'package:aavak_egs/modules/orders/return_order_controller.dart';
+import 'package:aavak_egs/modules/orders/return_order/return_order_screen.dart';
+import 'package:aavak_egs/modules/orders/return_order/return_order_controller.dart';
 
 class RouterUtils {
   RouterUtils._();

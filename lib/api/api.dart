@@ -91,7 +91,9 @@ class Api {
       final resp = await rawDio.post(endpoint, data: body);
       final status = resp.statusCode ?? 0;
       if (status >= 200 && status < 300) {
-        final responseData = resp.data is String ? jsonDecode(resp.data) : resp.data;
+        final responseData = resp.data is String
+            ? jsonDecode(resp.data)
+            : resp.data;
         // responseData may be {statusCode:200, data:{...}}
         Map<String, dynamic>? payload;
         if (responseData is Map<String, dynamic>) {
@@ -101,7 +103,8 @@ class Api {
         }
 
         if (payload != null) {
-          final access = (payload['accessToken'] ?? payload['access_token']) as String?;
+          final access =
+              (payload['accessToken'] ?? payload['access_token']) as String?;
           final refresh =
               (payload['refreshToken'] ?? payload['refresh_token']) as String?;
           if (access != null && refresh != null) {
@@ -159,7 +162,10 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
+      LogsUtils.error(
+        "Error on get cache data ====> ${e.toString()}",
+        name: "Api",
+      );
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -259,7 +265,10 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
+      LogsUtils.error(
+        "Error on get cache data ====> ${e.toString()}",
+        name: "Api",
+      );
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -295,7 +304,10 @@ class Api {
             LogsUtils.debug("Data is cached", name: endPoint);
           }
         } catch (e) {
-          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
+          LogsUtils.error(
+            "Error on cache data.\nError:${e.toString()}",
+            name: "Api",
+          );
         }
 
         return ApiRes.parseJasonInDifferentThread<T>(
@@ -374,7 +386,10 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
+      LogsUtils.error(
+        "Error on get cache data ====> ${e.toString()}",
+        name: "Api",
+      );
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -410,7 +425,10 @@ class Api {
             LogsUtils.debug("Data is cached", name: endPoint);
           }
         } catch (e) {
-          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
+          LogsUtils.error(
+            "Error on cache data.\nError:${e.toString()}",
+            name: "Api",
+          );
         }
 
         return ApiRes.parseJasonInDifferentThread<T>(
@@ -486,7 +504,10 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
+      LogsUtils.error(
+        "Error on get cache data ====> ${e.toString()}",
+        name: "Api",
+      );
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -522,7 +543,10 @@ class Api {
             LogsUtils.debug("Data is cached", name: endPoint);
           }
         } catch (e) {
-          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
+          LogsUtils.error(
+            "Error on cache data.\nError:${e.toString()}",
+            name: "Api",
+          );
         }
 
         return ApiRes.parseJasonInDifferentThread<T>(
@@ -606,13 +630,96 @@ class Api {
         )
         .catchError((error) => throw ApiException(error));
 
-    return ApiRes.parseJasonInDifferentThread<T>(res.data, onlyString: onlyString);
+    return ApiRes.parseJasonInDifferentThread<T>(
+      res.data,
+      onlyString: onlyString,
+    );
   }
 }
 
 class _MyInterceptor extends Interceptor {
+  // List of sensitive fields to redact from logs
+  static const List<String> _sensitiveFields = [
+    'fullName',
+    'phone',
+    'email',
+    'access_token',
+    'accessToken',
+    'refresh_token',
+    'refreshToken',
+    'hashToken',
+    'fcmToken',
+    'authorization',
+    'Authorization',
+    'deviceid',
+    'deviceId',
+    'otp',
+    'password',
+    'token',
+    'referralCode',
+    'referredByCode',
+  ];
+
+  /// Redacts sensitive information from a map recursively
+  static dynamic _redactSensitiveData(dynamic data) {
+    if (data is Map) {
+      final redacted = <String, dynamic>{};
+      data.forEach((key, value) {
+        final keyStr = key.toString().toLowerCase();
+        final shouldRedact = _sensitiveFields.any(
+          (field) => keyStr.contains(field.toLowerCase()),
+        );
+
+        if (shouldRedact) {
+          if (value is String && value.isNotEmpty) {
+            // Redact tokens and sensitive strings
+            if (value.length > 20) {
+              redacted[key] =
+                  '${value.substring(0, 8)}...${value.substring(value.length - 4)} [REDACTED]';
+            } else {
+              redacted[key] = '[REDACTED]';
+            }
+          } else {
+            redacted[key] = '[REDACTED]';
+          }
+        } else if (value is Map || value is List) {
+          redacted[key] = _redactSensitiveData(value);
+        } else {
+          redacted[key] = value;
+        }
+      });
+      return redacted;
+    } else if (data is List) {
+      return data.map((item) => _redactSensitiveData(item)).toList();
+    }
+    return data;
+  }
+
+  /// Redacts sensitive headers (like Authorization token)
+  static Map<String, dynamic> _redactHeaders(Map<String, dynamic> headers) {
+    final redacted = Map<String, dynamic>.from(headers);
+    if (redacted.containsKey('Authorization')) {
+      final authValue = redacted['Authorization']?.toString() ?? '';
+      if (authValue.startsWith('Bearer ')) {
+        final token = authValue.substring(7);
+        if (token.length > 20) {
+          redacted['Authorization'] =
+              'Bearer ${token.substring(0, 8)}...${token.substring(token.length - 4)} [REDACTED]';
+        } else {
+          redacted['Authorization'] = 'Bearer [REDACTED]';
+        }
+      } else {
+        redacted['Authorization'] = '[REDACTED]';
+      }
+    }
+    return redacted;
+  }
+
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     try {
       String token = "";
       String? deviceId = (await getDeviceId());
@@ -633,20 +740,31 @@ class _MyInterceptor extends Interceptor {
         });
       }
 
+      // Redact sensitive data from request body and headers
+      final redactedBody = options.data is FormData
+          ? _convertFormDataToMap(options.data)
+          : _redactSensitiveData(options.data);
+      final redactedHeaders = _redactHeaders(options.headers);
+
       LogsUtils.info(
         "Api Request \n"
         "Method : ${options.method}\n"
         "Url : ${options.baseUrl + options.path}\n"
         "Query Param : ${const JsonEncoder.withIndent(' ').convert(options.queryParameters)}\n"
-        "body : ${const JsonEncoder.withIndent(' ').convert(options.data is FormData ? _convertFormDataToMap(options.data) : options.data)}\n"
-        "Header : ${const JsonEncoder.withIndent(' ').convert(options.headers)}\n",
+        "body : ${const JsonEncoder.withIndent(' ').convert(redactedBody)}\n"
+        "Header : ${const JsonEncoder.withIndent(' ').convert(redactedHeaders)}\n",
         name: "Api",
       );
     } catch (e) {
+      // Redact sensitive data from error request
+      final redactedErrorData = options.data is FormData
+          ? _convertFormDataToMap(options.data)
+          : _redactSensitiveData(options.data);
+
       LogsUtils.error(
         "Api Error \n"
         "url : ${options.path}\n"
-        "request : ${options.data is FormData ? ((options.data as FormData).fields.toList().map((e) => {e.key, e.value}).toString()) : options.data}\n"
+        "request : ${const JsonEncoder.withIndent(' ').convert(redactedErrorData)}\n"
         "error : $e\n",
         name: "Api",
       );
@@ -658,18 +776,24 @@ class _MyInterceptor extends Interceptor {
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     LogsUtils.debug("_MyInterceptor.onResponse - entered", name: "Api");
 
+    // Redact sensitive data from response
+    final redactedData = _redactSensitiveData(response.data);
+
     LogsUtils.info(
       "Api Response \n"
       "Url : ${response.requestOptions.baseUrl + response.requestOptions.path}\n"
       "statusCode : ${response.statusCode}\n"
-      "data : ${const JsonEncoder.withIndent(' ').convert(response.data)}",
+      "data : ${const JsonEncoder.withIndent(' ').convert(redactedData)}",
       name: "Api",
     );
 
     // If response status is not successful, forward as an error to trigger onError
     final status = response.statusCode ?? 0;
     if (status < 200 || status >= 300) {
-      LogsUtils.debug("Non-2xx response, rejecting to trigger onError", name: "Api");
+      LogsUtils.debug(
+        "Non-2xx response, rejecting to trigger onError",
+        name: "Api",
+      );
       handler.reject(
         DioException(
           requestOptions: response.requestOptions,
@@ -712,13 +836,26 @@ class _MyInterceptor extends Interceptor {
       get_.Get.offAllNamed(RouterUtils.login);
     }
 
+    // Redact sensitive data from error request
+    final redactedErrorData = err.requestOptions.data is FormData
+        ? _convertFormDataToMap(err.requestOptions.data)
+        : _redactSensitiveData(err.requestOptions.data);
+
+    // Redact sensitive data from error response if present
+    dynamic redactedErrorResponse;
+    if (err.response?.data != null) {
+      redactedErrorResponse = _redactSensitiveData(err.response!.data);
+    } else {
+      redactedErrorResponse = err.response;
+    }
+
     LogsUtils.error(
       "Api Error \n"
       "url : ${err.requestOptions.path}\n"
-      "request : ${err.requestOptions.data is FormData ? ((err.requestOptions.data as FormData).fields.toList().map((e) => {e.key, e.value}).toString()) : err.requestOptions.data}\n"
+      "request : ${const JsonEncoder.withIndent(' ').convert(redactedErrorData)}\n"
       "error type : ${err.type.name}\n"
       "error message : ${err.message}\n"
-      "error response : ${err.response}\n"
+      "error response : ${redactedErrorResponse}\n"
       "error : ${err.error}\n",
       name: "Api",
     );

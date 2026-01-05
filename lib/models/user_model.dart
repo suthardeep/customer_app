@@ -39,11 +39,23 @@ class UserModel {
     }
 
     UserModel userModel = UserModel();
-    userModel.id = SafeParsing.parseString(data['_id'] ?? data['id'], defaultValue: "");
-    userModel.uniqueId = SafeParsing.parseString(data['uniqueId'], defaultValue: "");
-    userModel.name = SafeParsing.parseString(data['name'], defaultValue: "");
+    userModel.id = SafeParsing.parseString(
+      data['_id'] ?? data['id'],
+      defaultValue: "",
+    );
+    userModel.uniqueId = SafeParsing.parseString(
+      data['uniqueId'],
+      defaultValue: "",
+    );
+    userModel.name = SafeParsing.parseString(
+      data['fullName'] ?? data['name'],
+      defaultValue: "",
+    );
     userModel.email = SafeParsing.parseString(data['email'], defaultValue: "");
-    userModel.mobile = SafeParsing.parseString(data['mobile'] ?? data['phone'], defaultValue: "");
+    userModel.mobile = SafeParsing.parseString(
+      data['mobile'] ?? data['phone'],
+      defaultValue: "",
+    );
     userModel.authToken = token;
     userModel.createdAt = created ?? DateTime.now();
     userModel.updatedAt = created ?? DateTime.now();
@@ -77,4 +89,3 @@ class UserModel {
     return jsonEncode(toJson());
   }
 }
-

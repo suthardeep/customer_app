@@ -11,6 +11,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:aavak_egs/modules/orders/orders_controller.dart';
 import 'package:aavak_egs/modules/orders/order_progress_tracker.dart';
+import 'package:aavak_egs/modules/orders/return_progress_tracker.dart';
 import 'package:aavak_egs/modules/orders/order_updates_sheet.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 
@@ -20,16 +21,22 @@ class OrderTrackingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progressStep = order.status.index + 1; // 1..4
+    final isReturning = order.isReturning;
+    final progressStep = isReturning
+        ? (order.returnStatus.index) // 1..3 for return
+        : (order.status.index + 1); // 1..4 for order
 
     return Scaffold(
       backgroundColor: AppColors.white,
-      appBar: const SimpleAppBar(title: 'Order Tracking', showBack: true),
+      appBar: SimpleAppBar(
+        title: isReturning ? 'Return Order' : 'Order Tracking',
+        showBack: true,
+      ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildOrderHeader(),
+            _buildOrderHeader(isReturning),
             const SizedBox(height: 16),
             Container(
               color: AppColors.white,
@@ -37,101 +44,176 @@ class OrderTrackingScreen extends StatelessWidget {
                 children: [
                   _buildProductSummary().paddingSymmetric(horizontal: 16),
                   const SizedBox(height: 18),
-                  const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.borderEE,
+                  ),
                   const SizedBox(height: 18),
-                  OrderProgressTracker(progressStep: progressStep),
+                  isReturning
+                      ? ReturnProgressTracker(progressStep: progressStep)
+                      : OrderProgressTracker(progressStep: progressStep),
                   const SizedBox(height: 18),
-                  _buildArrivingAndTrack(
-                    context,
-                    progressStep,
+                  if (isReturning)
+                    _buildReturnPaymentMessage().paddingSymmetric(
+                      horizontal: 16,
+                    )
+                  else
+                    _buildArrivingAndTrack(
+                      context,
+                      progressStep,
+                    ).paddingSymmetric(horizontal: 16),
+                  if (!isReturning)
+                    _ratingWidget().paddingSymmetric(horizontal: 16),
+                  const SizedBox(height: 18),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.borderEE,
+                  ),
+                  const SizedBox(height: 18),
+                  if (!isReturning)
+                    _buildActionButtons().paddingSymmetric(horizontal: 16),
+                  if (!isReturning) const SizedBox(height: 18),
+                  _buildShippingAddress(
+                    isReturning,
                   ).paddingSymmetric(horizontal: 16),
-                  _ratingWidget().paddingSymmetric(horizontal: 16),
-                  const SizedBox(height: 18),
-                  const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
-                  const SizedBox(height: 18),
-                  _buildActionButtons().paddingSymmetric(horizontal: 16),
-                  const SizedBox(height: 18),
-                  _buildShippingAddress().paddingSymmetric(horizontal: 16),
                   const SizedBox(height: 24),
-                  _completedActionButtons().paddingSymmetric(horizontal: 16),
+                  if (!isReturning)
+                    _completedActionButtons().paddingSymmetric(horizontal: 16),
                 ],
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: order.status == OrderStatus.delivered
+      bottomNavigationBar: order.status == OrderStatus.delivered && !isReturning
           ? null
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Divider(height: 1, thickness: 1, color: AppColors.borderEE),
-                _buildSupportDownloadRow().paddingSymmetric(horizontal: 16, vertical: 12),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: AppColors.borderEE,
+                ),
+                _buildSupportDownloadRow().paddingSymmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 const SizedBox(height: 18),
               ],
             ),
     );
   }
 
-  Widget _buildOrderHeader() {
+  Widget _buildOrderHeader(bool isReturning) {
     return Container(
       color: AppColors.lightBackground,
       padding: const EdgeInsets.all(16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Order ID',
-                style: TextStyle(fontSize: 12, color: AppColors.grayAA),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Text(
-                    order.id,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.black,
-                    ),
+      child: isReturning
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Return',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.grayAA,
+                    fontWeight: FontWeight.w500,
                   ),
-                  const SizedBox(width: 8),
-                  InkWell(
-                    onTap: () async {
-                      await Clipboard.setData(ClipboardData(text: order.id));
-                      Get.snackbar(
-                        'Copied',
-                        'Order ID copied',
-                        snackPosition: SnackPosition.BOTTOM,
-                      );
-                    },
-                    child: Icon(Icons.copy, size: 16, color: AppColors.grayAA),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Text(
-                'Order Date',
-                style: TextStyle(fontSize: 12, color: AppColors.grayAA),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                DateFormat('d MMM yyyy').format(order.deliveredDate),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.black,
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      'Order ID : ${order.id}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.black,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () async {
+                        await Clipboard.setData(ClipboardData(text: order.id));
+                        Get.snackbar(
+                          'Copied',
+                          'Order ID copied',
+                          snackPosition: SnackPosition.BOTTOM,
+                        );
+                      },
+                      child: Icon(
+                        Icons.copy,
+                        size: 16,
+                        color: AppColors.grayAA,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Order ID',
+                      style: TextStyle(fontSize: 12, color: AppColors.grayAA),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(
+                          order.id,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.black,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () async {
+                            await Clipboard.setData(
+                              ClipboardData(text: order.id),
+                            );
+                            Get.snackbar(
+                              'Copied',
+                              'Order ID copied',
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
+                          },
+                          child: Icon(
+                            Icons.copy,
+                            size: 16,
+                            color: AppColors.grayAA,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text(
+                      'Order Date',
+                      style: TextStyle(fontSize: 12, color: AppColors.grayAA),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      DateFormat('d MMM yyyy').format(order.deliveredDate),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.black,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 
@@ -152,7 +234,8 @@ class OrderTrackingScreen extends StatelessWidget {
             imageUrl: order.image,
             fit: BoxFit.cover,
             placeholder: (c, u) => Container(color: AppColors.lightBackground),
-            errorWidget: (c, u, e) => Container(color: AppColors.lightBackground),
+            errorWidget: (c, u, e) =>
+                Container(color: AppColors.lightBackground),
           ),
         ),
         const SizedBox(width: 12),
@@ -187,7 +270,10 @@ class OrderTrackingScreen extends StatelessWidget {
           children: [
             Text(
               '₹${order.price.toStringAsFixed(0)}',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.black),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.black,
+              ),
             ),
           ],
         ).paddingOnly(top: 4),
@@ -198,11 +284,17 @@ class OrderTrackingScreen extends StatelessWidget {
   Widget _buildArrivingAndTrack(BuildContext context, int progressStep) {
     final baseDate = order.deliveredDate;
 
-    String fmtDate(DateTime dt) => DateFormat('EEE, d MMM yyyy').format(dt).toLowerCase();
+    String fmtDate(DateTime dt) =>
+        DateFormat('EEE, d MMM yyyy').format(dt).toLowerCase();
     String fmtDateTime(DateTime dt) =>
         DateFormat('EEE, d MMM yyyy - h:mma').format(dt).toLowerCase();
-    DateTime at(int dayOffset, int hour, int minute) =>
-        DateTime(baseDate.year, baseDate.month, baseDate.day + dayOffset, hour, minute);
+    DateTime at(int dayOffset, int hour, int minute) => DateTime(
+      baseDate.year,
+      baseDate.month,
+      baseDate.day + dayOffset,
+      hour,
+      minute,
+    );
 
     final baseUpdates = <Map<String, dynamic>>[
       {
@@ -261,7 +353,9 @@ class OrderTrackingScreen extends StatelessWidget {
 
     final adjustedProgress = filteredUpdates.isEmpty
         ? 0
-        : (progressStep > filteredUpdates.length ? filteredUpdates.length : progressStep);
+        : (progressStep > filteredUpdates.length
+              ? filteredUpdates.length
+              : progressStep);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,7 +368,9 @@ class OrderTrackingScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  order.status == OrderStatus.delivered ? 'Delivered On' : 'Arriving On',
+                  order.status == OrderStatus.delivered
+                      ? 'Delivered On'
+                      : 'Arriving On',
                   style: TextStyle(fontSize: 12, color: AppColors.grayAA),
                 ),
                 const SizedBox(height: 6),
@@ -309,14 +405,20 @@ class OrderTrackingScreen extends StatelessWidget {
                     InkWell(
                       onTap: () async {
                         if (order.trackingId.isNotEmpty) {
-                          await Clipboard.setData(ClipboardData(text: order.trackingId));
+                          await Clipboard.setData(
+                            ClipboardData(text: order.trackingId),
+                          );
                           SnackBarUtils.showSimple(
                             title: 'Copied',
                             message: 'Tracking ID copied',
                           );
                         }
                       },
-                      child: Icon(Icons.copy, size: 16, color: AppColors.grayAA),
+                      child: Icon(
+                        Icons.copy,
+                        size: 16,
+                        color: AppColors.grayAA,
+                      ),
                     ),
                   ],
                 ),
@@ -356,7 +458,10 @@ class OrderTrackingScreen extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: const [
-              Text('See all updates', style: TextStyle(color: AppColors.seeAllBlue)),
+              Text(
+                'See all updates',
+                style: TextStyle(color: AppColors.seeAllBlue),
+              ),
               SizedBox(width: 6),
               RotatedBox(
                 quarterTurns: 2,
@@ -391,7 +496,11 @@ class OrderTrackingScreen extends StatelessWidget {
               5,
               (index) => Padding(
                 padding: const EdgeInsets.only(right: 3),
-                child: Icon(Icons.star_outline, size: 24, color: AppColors.accent),
+                child: Icon(
+                  Icons.star_outline,
+                  size: 24,
+                  color: AppColors.accent,
+                ),
               ),
             ),
           ],
@@ -546,7 +655,11 @@ class OrderTrackingScreen extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.share_outlined, size: 20, color: AppColors.black),
+                        Icon(
+                          Icons.share_outlined,
+                          size: 20,
+                          color: AppColors.black,
+                        ),
                         SizedBox(width: 10),
                         CustomText(
                           text: 'Share',
@@ -566,18 +679,24 @@ class OrderTrackingScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildShippingAddress() {
+  Widget _buildShippingAddress(bool isReturning) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Shipping Address',
-          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.black),
+        Text(
+          isReturning ? 'Pickup Address' : 'Shipping Address',
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: AppColors.black,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
           order.shippingName.isNotEmpty ? order.shippingName : 'Name',
-          style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.black),
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppColors.black,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
@@ -595,6 +714,19 @@ class OrderTrackingScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildReturnPaymentMessage() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Your payment reflected in your bank account 4-5 working days',
+          style: const TextStyle(fontSize: 14, color: AppColors.black),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
   Widget _buildSupportDownloadRow() {
     return Row(
       children: [
@@ -603,7 +735,9 @@ class OrderTrackingScreen extends StatelessWidget {
             onPressed: () {},
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: AppColors.brandPrimary),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               padding: const EdgeInsets.symmetric(vertical: 8),
               minimumSize: const Size.fromHeight(48),
               foregroundColor: AppColors.brandPrimary,
@@ -617,7 +751,9 @@ class OrderTrackingScreen extends StatelessWidget {
             onPressed: () {},
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.brandPrimary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               padding: const EdgeInsets.symmetric(vertical: 8),
               minimumSize: const Size.fromHeight(48),
               foregroundColor: AppColors.white,
