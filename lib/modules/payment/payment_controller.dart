@@ -108,6 +108,12 @@ class PaymentController extends GetxController {
     }
   }
 
+  /// Public method to refresh UPI apps (clears cache and reloads)
+  Future<void> refreshUpiApps() async {
+    _upiDiscoveryService.clearCache();
+    await _loadInstalledUpiApps();
+  }
+
   /// Load recent UPI IDs from storage
   Future<void> _loadRecentUpiIds() async {
     try {
@@ -251,6 +257,23 @@ class PaymentController extends GetxController {
     final selectedApp = selectedUpiApp.value;
 
     if (selectedApp == null) {
+      // Fallback: if discovery returned no apps, open system chooser via Razorpay
+      if (installedUpiApps.isEmpty) {
+        log('🔵 No UPI app selected and none discovered. Opening system UPI chooser.');
+
+        final amountInPaise = totalAmount.value * 100;
+
+        await _razorpayService.submitUpiPayment(
+          amount: amountInPaise,
+          contact: _userContact,
+          upiPackageName: '', // Empty -> system chooser
+          email: _userEmail,
+          onSuccess: _handleRazorpaySuccess,
+          onError: _handleRazorpayError,
+        );
+        return;
+      }
+
       Get.snackbar(
         'Error',
         'Please select a UPI app',
@@ -328,7 +351,11 @@ class PaymentController extends GetxController {
       log('🔵 UPI payment submitted with VPA: $vpa');
     } catch (e) {
       isProcessingPayment.value = false;
-      Get.snackbar('Error', 'Failed to process payment: $e', snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Error',
+        'Failed to process payment: $e',
+        snackPosition: SnackPosition.BOTTOM,
+      );
     }
   }
 

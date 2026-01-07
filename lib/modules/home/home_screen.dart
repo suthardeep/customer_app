@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:aavak_egs/const/asset_const.dart';
 import 'package:aavak_egs/custom/category_card.dart';
 import 'package:aavak_egs/custom/coin_balance_badge.dart';
@@ -20,6 +22,7 @@ class HomeScreen extends GetView<HomeController> {
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
+        bottom: Platform.isAndroid,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

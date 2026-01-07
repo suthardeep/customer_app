@@ -58,6 +58,12 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Discover apps that can handle UPI intents (required on Android 11+) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="upi" android:host="pay" />
+        </intent>
         <!-- Query for invest app (Aavak Finance) -->
         <package android:name="com.aavak.finance" />
 

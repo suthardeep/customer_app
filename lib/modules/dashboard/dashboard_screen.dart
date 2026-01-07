@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -117,7 +119,7 @@ class DashboardScreen extends GetView<DashboardController> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 8,
+                bottom: Platform.isAndroid ? 8 : 0,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: Row(

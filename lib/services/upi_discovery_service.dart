@@ -11,7 +11,7 @@ class UpiAppInfo {
   UpiAppInfo({required this.appMeta, required this.appName, required this.iconBuilder});
 
   /// Get package name or identifier
-  String get packageName => appName.toLowerCase().replaceAll(' ', '_');
+  String get packageName => appMeta.packageName;
 
   /// Get app instance for payment
   UpiApplication get application => appMeta.upiApplication;
