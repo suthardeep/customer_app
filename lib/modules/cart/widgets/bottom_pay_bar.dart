@@ -40,7 +40,7 @@ class BottomPayBar extends StatelessWidget {
                 width: 180,
                 height: 50,
                 child: CustomRaisedButton(
-                  onTap: () => Get.snackbar('Pay', 'Proceeding to pay...'),
+                  onTap: controller.proceedToPayment,
                   text: 'Pay ₹$grandRounded',
                   bgColor: AppColors.brandPrimary,
                   textColor: Colors.white,

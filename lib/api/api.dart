@@ -91,9 +91,7 @@ class Api {
       final resp = await rawDio.post(endpoint, data: body);
       final status = resp.statusCode ?? 0;
       if (status >= 200 && status < 300) {
-        final responseData = resp.data is String
-            ? jsonDecode(resp.data)
-            : resp.data;
+        final responseData = resp.data is String ? jsonDecode(resp.data) : resp.data;
         // responseData may be {statusCode:200, data:{...}}
         Map<String, dynamic>? payload;
         if (responseData is Map<String, dynamic>) {
@@ -103,8 +101,7 @@ class Api {
         }
 
         if (payload != null) {
-          final access =
-              (payload['accessToken'] ?? payload['access_token']) as String?;
+          final access = (payload['accessToken'] ?? payload['access_token']) as String?;
           final refresh =
               (payload['refreshToken'] ?? payload['refresh_token']) as String?;
           if (access != null && refresh != null) {
@@ -162,10 +159,7 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error(
-        "Error on get cache data ====> ${e.toString()}",
-        name: "Api",
-      );
+      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -265,10 +259,7 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error(
-        "Error on get cache data ====> ${e.toString()}",
-        name: "Api",
-      );
+      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -304,10 +295,7 @@ class Api {
             LogsUtils.debug("Data is cached", name: endPoint);
           }
         } catch (e) {
-          LogsUtils.error(
-            "Error on cache data.\nError:${e.toString()}",
-            name: "Api",
-          );
+          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
         }
 
         return ApiRes.parseJasonInDifferentThread<T>(
@@ -386,10 +374,7 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error(
-        "Error on get cache data ====> ${e.toString()}",
-        name: "Api",
-      );
+      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -425,10 +410,120 @@ class Api {
             LogsUtils.debug("Data is cached", name: endPoint);
           }
         } catch (e) {
-          LogsUtils.error(
-            "Error on cache data.\nError:${e.toString()}",
-            name: "Api",
+          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
+        }
+
+        return ApiRes.parseJasonInDifferentThread<T>(
+          res.data,
+          pagination: pagination,
+          directAssign: directAssign,
+          onlyString: onlyString,
+          cacheAvailable: cacheData != null,
+        );
+      } catch (e) {
+        if (e is DioException && e.response != null) {
+          try {
+            final body = e.response!.data is String
+                ? jsonDecode(e.response!.data)
+                : e.response!.data;
+            return await ApiRes.parseJasonInDifferentThread<T>(
+              body,
+              directAssign: directAssign,
+              pagination: pagination,
+              onlyString: onlyString,
+            );
+          } catch (_) {}
+        }
+
+        if (cacheData != null) {
+          return ApiRes.parseJasonInDifferentThread<T>(
+            jsonDecode(cacheData),
+            directAssign: directAssign,
+            onlyString: onlyString,
+            cacheAvailable: true,
           );
+        } else {
+          throw ApiException(e);
+        }
+      }
+    }
+  }
+
+  Future<ApiRes<T>> patch<T>({
+    Map<String, dynamic> requestBody = const {},
+    Map<String, dynamic> queryParam = const {},
+    bool cacheRes = true,
+    required String endPoint,
+    bool pagination = false,
+    bool fetchLatest = true,
+    bool formData = true,
+    bool encodeJsonData = true,
+    bool directAssign = false,
+    CancelToken? cancelToken,
+    bool disableRetry = true,
+    ValueChanged<ApiRes<T>>? getCacheData,
+    bool onlyString = false,
+  }) async {
+    String? cacheData;
+    fetchLatest = !(await NetworkCheck.isOffline());
+
+    try {
+      if (getCacheData != null) {
+        cacheData = await Storage.instance.getApiRes(
+          endpoint: endPoint,
+          param: requestBody,
+        );
+        if (cacheData != null) {
+          getCacheData(
+            await ApiRes.parseJasonInDifferentThread<T>(
+              jsonDecode(cacheData),
+              directAssign: directAssign,
+              pagination: pagination,
+              onlyString: onlyString,
+              cacheAvailable: true,
+            ),
+          );
+          LogsUtils.debug("Cache data is available", name: endPoint);
+        }
+      }
+    } catch (e) {
+      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
+    }
+
+    if (!fetchLatest && cacheData != null) {
+      return await ApiRes.parseJasonInDifferentThread<T>(
+        jsonDecode(cacheData),
+        directAssign: directAssign,
+        pagination: pagination,
+        onlyString: onlyString,
+        cacheAvailable: true,
+      );
+    } else {
+      try {
+        final res = await dio.patch(
+          cancelToken: cancelToken,
+          endPoint.contains("https") ? endPoint : ApiConst.baseUrl + endPoint,
+          data: encodeJsonData
+              ? jsonEncode(requestBody)
+              : formData
+              ? FormData.fromMap(requestBody)
+              : requestBody,
+          queryParameters: queryParam,
+          options: Options()..disableRetry = disableRetry,
+        );
+
+        /// Cache response if status code is 200
+        try {
+          if (res.statusCode == 200 && cacheRes) {
+            await Storage.instance.saveApiRes(
+              endpoint: endPoint,
+              value: jsonEncode(res.data),
+              param: requestBody,
+            );
+            LogsUtils.debug("Data is cached", name: endPoint);
+          }
+        } catch (e) {
+          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
         }
 
         return ApiRes.parseJasonInDifferentThread<T>(
@@ -504,10 +599,7 @@ class Api {
         }
       }
     } catch (e) {
-      LogsUtils.error(
-        "Error on get cache data ====> ${e.toString()}",
-        name: "Api",
-      );
+      LogsUtils.error("Error on get cache data ====> ${e.toString()}", name: "Api");
     }
 
     if (!fetchLatest && cacheData != null) {
@@ -543,10 +635,7 @@ class Api {
             LogsUtils.debug("Data is cached", name: endPoint);
           }
         } catch (e) {
-          LogsUtils.error(
-            "Error on cache data.\nError:${e.toString()}",
-            name: "Api",
-          );
+          LogsUtils.error("Error on cache data.\nError:${e.toString()}", name: "Api");
         }
 
         return ApiRes.parseJasonInDifferentThread<T>(
@@ -630,10 +719,7 @@ class Api {
         )
         .catchError((error) => throw ApiException(error));
 
-    return ApiRes.parseJasonInDifferentThread<T>(
-      res.data,
-      onlyString: onlyString,
-    );
+    return ApiRes.parseJasonInDifferentThread<T>(res.data, onlyString: onlyString);
   }
 }
 
@@ -716,10 +802,7 @@ class _MyInterceptor extends Interceptor {
   }
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) async {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     try {
       String token = "";
       String? deviceId = (await getDeviceId());
@@ -790,10 +873,7 @@ class _MyInterceptor extends Interceptor {
     // If response status is not successful, forward as an error to trigger onError
     final status = response.statusCode ?? 0;
     if (status < 200 || status >= 300) {
-      LogsUtils.debug(
-        "Non-2xx response, rejecting to trigger onError",
-        name: "Api",
-      );
+      LogsUtils.debug("Non-2xx response, rejecting to trigger onError", name: "Api");
       handler.reject(
         DioException(
           requestOptions: response.requestOptions,

@@ -34,6 +34,7 @@ class ApiConst {
   static const String logout = "auth/logout";
   static const String refreshToken = "auth/refresh-token";
   static const String getProfile = "customer/profile";
+  static const String updateProfile = "customer/profile";
   static const String crossAppLogin = "auth/cross-app-login";
 
   // Add your API endpoints here

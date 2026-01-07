@@ -60,10 +60,7 @@ class ProfileController extends GetxController {
         _updateUserFields(user);
       }
     } catch (e) {
-      LogsUtils.error(
-        'Error fetching profile data: $e',
-        name: 'ProfileController',
-      );
+      LogsUtils.error('Error fetching profile data: $e', name: 'ProfileController');
     }
   }
 
@@ -71,6 +68,7 @@ class ProfileController extends GetxController {
     name.value = user.name;
     email.value = user.email;
     mobile.value = user.mobile;
+    profileImage.value = user.profileImageUrl ?? '';
     // Set isCompleted based on whether user has all required fields
     isCompleted.value = user.name.isNotEmpty && user.email.isNotEmpty;
   }

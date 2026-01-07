@@ -15,6 +15,7 @@ extension DateTimeStringAPI on DateTime {
 
   String get formatDate => DateFormat("MMM, yyyy").format(this);
   String get formatDateWithDay => DateFormat("MMM dd, yyyy").format(this);
+  String get formatTransactionDate => DateFormat("dd MMM, yyyy").format(this);
 
   String get getWeekDay => DateFormat("EEE").format(this);
 }

@@ -33,6 +33,19 @@ class AppUtils {
     await _checkLogin();
   }
 
+  static Future<void> updateUser() async {
+    try {
+      // Check user from Hive storage
+      await Storage.instance.getUser().then((value) async {
+        if (value != null) {
+          AppUtils.userDetails = value;
+        }
+      });
+    } catch (e) {
+      AppUtils.userDetails = null;
+    }
+  }
+
   static Future<void> _checkLogin() async {
     try {
       // Check login state from AuthService (stored in secure storage)

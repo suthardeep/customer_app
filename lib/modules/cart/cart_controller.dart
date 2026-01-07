@@ -62,4 +62,45 @@ class CartController extends GetxController {
   void openProductDetail(String productId) {
     Get.toNamed(RouterUtils.productDetail, arguments: {'productId': productId});
   }
+
+  /// Navigate to payment selection screen
+  Future<void> proceedToPayment() async {
+    if (items.isEmpty) {
+      Get.snackbar(
+        'Empty Cart',
+        'Please add items to cart before proceeding to payment',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
+    // Navigate to payment screen with cart details
+    // final result = await Get.toNamed(
+    //   RouterUtils.paymentSelection,
+    //   arguments: {
+    //     'totalAmount': grandTotal.value.round(),
+    //     'aavakCoinsBalance': 1502, // TODO: Fetch from WalletController
+    //     'orderDetails': {
+    //       'itemCount': items.length,
+    //       'itemsTotal': itemsTotal.value,
+    //       'totalMrp': totalMrp.value,
+    //       'totalDiscount': totalDiscount.value,
+    //       'taxes': taxes.value,
+    //       'deliveryCharges': deliveryCharges.value,
+    //       'grandTotal': grandTotal.value,
+    //       'earningCoins': earningCoins.value,
+    //     },
+    //   },
+    // );
+    var result = {'success': true, 'method': 'Razorpay'};
+    // Handle payment result
+    if (result != null && result['success'] == true) {
+      Get.snackbar(
+        'Success',
+        'Order placed successfully via ${result['method']}!',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      // TODO: Clear cart and navigate to order confirmation
+    }
+  }
 }

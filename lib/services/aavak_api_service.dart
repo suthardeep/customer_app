@@ -231,4 +231,19 @@ class AavakEgsApiService {
       return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
     }
   }
+
+  // Update profile
+  static Future<ApiRes<dynamic>> updateProfile(Map<String, dynamic> data) async {
+    try {
+      final endPoint = ApiConst.updateProfile;
+
+      final apiRes = await Api.client.patch<dynamic>(
+        requestBody: data,
+        endPoint: endPoint,
+      );
+      return apiRes;
+    } catch (e) {
+      return ApiRes.copy(status: ApiStatus.error, message: 'Error: $e');
+    }
+  }
 }

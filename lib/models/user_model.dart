@@ -9,6 +9,8 @@ class UserModel {
   String email = "";
   String mobile = "";
   String? authToken = "";
+  String? profileImageUrl = "";
+  String? dateOfBirth = "";
   DateTime createdAt = DateTime.now();
   DateTime updatedAt = DateTime.now();
 
@@ -39,14 +41,8 @@ class UserModel {
     }
 
     UserModel userModel = UserModel();
-    userModel.id = SafeParsing.parseString(
-      data['_id'] ?? data['id'],
-      defaultValue: "",
-    );
-    userModel.uniqueId = SafeParsing.parseString(
-      data['uniqueId'],
-      defaultValue: "",
-    );
+    userModel.id = SafeParsing.parseString(data['_id'] ?? data['id'], defaultValue: "");
+    userModel.uniqueId = SafeParsing.parseString(data['uniqueId'], defaultValue: "");
     userModel.name = SafeParsing.parseString(
       data['fullName'] ?? data['name'],
       defaultValue: "",
@@ -54,6 +50,14 @@ class UserModel {
     userModel.email = SafeParsing.parseString(data['email'], defaultValue: "");
     userModel.mobile = SafeParsing.parseString(
       data['mobile'] ?? data['phone'],
+      defaultValue: "",
+    );
+    userModel.profileImageUrl = SafeParsing.parseString(
+      data['profileImageUrl'],
+      defaultValue: "",
+    );
+    userModel.dateOfBirth = SafeParsing.parseString(
+      data['dateOfBirth'],
       defaultValue: "",
     );
     userModel.authToken = token;
@@ -79,9 +83,36 @@ class UserModel {
       'name': name,
       'email': email,
       'mobile': mobile,
+      'profileImageUrl': profileImageUrl,
+      'dateOfBirth': dateOfBirth,
       'createdAt': createdAt.millisecondsSinceEpoch,
       'updatedAt': updatedAt.millisecondsSinceEpoch,
     };
+  }
+
+  UserModel copyWith({
+    String? id,
+    String? uniqueId,
+    String? name,
+    String? email,
+    String? mobile,
+    String? authToken,
+    String? profileImageUrl,
+    String? dateOfBirth,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return UserModel()
+      ..id = id ?? this.id
+      ..uniqueId = uniqueId ?? this.uniqueId
+      ..name = name ?? this.name
+      ..email = email ?? this.email
+      ..mobile = mobile ?? this.mobile
+      ..authToken = authToken ?? this.authToken
+      ..profileImageUrl = profileImageUrl ?? this.profileImageUrl
+      ..dateOfBirth = dateOfBirth ?? this.dateOfBirth
+      ..createdAt = createdAt ?? this.createdAt
+      ..updatedAt = updatedAt ?? this.updatedAt;
   }
 
   @override

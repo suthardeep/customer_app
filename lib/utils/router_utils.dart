@@ -30,12 +30,18 @@ import 'package:aavak_egs/modules/wishlist/wishlist_screen.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_controller.dart';
 import 'package:aavak_egs/modules/profile/profile_controller.dart';
 import 'package:aavak_egs/modules/profile/profile_screen.dart';
+import 'package:aavak_egs/modules/profile/profile_edit_controller.dart';
+import 'package:aavak_egs/modules/profile/profile_edit_screen.dart';
 import 'package:aavak_egs/modules/wishlist/wishlist_detail_screen.dart';
 import 'package:aavak_egs/modules/cart/cart_screen.dart';
 import 'package:aavak_egs/modules/orders/orders_screen.dart';
 import 'package:aavak_egs/modules/orders/orders_controller.dart';
 import 'package:aavak_egs/modules/orders/return_order/return_order_screen.dart';
 import 'package:aavak_egs/modules/orders/return_order/return_order_controller.dart';
+import 'package:aavak_egs/modules/wallet/wallet_screen.dart';
+import 'package:aavak_egs/modules/wallet/wallet_controller.dart';
+import 'package:aavak_egs/modules/payment/payment_selection_screen.dart';
+import 'package:aavak_egs/modules/payment/payment_controller.dart';
 
 class RouterUtils {
   RouterUtils._();
@@ -65,8 +71,11 @@ class RouterUtils {
   static String get cart => "/cart";
   static String get searchScreen => "/search_screen";
   static String get profile => "/profile";
+  static String get profileEdit => "/profile_edit";
   static String get orders => "/orders";
   static String get returnOrder => "/return_order";
+  static String get wallet => "/wallet";
+  static String get paymentSelection => "/payment_selection";
 
   static List<GetPage> get pages => [
     // Splash Screen
@@ -164,6 +173,11 @@ class RouterUtils {
       binding: BindingsBuilder(() => Get.lazyPut(() => ProfileController())),
     ),
     GetPage(
+      name: profileEdit,
+      page: () => const ProfileEditScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => ProfileEditController())),
+    ),
+    GetPage(
       name: orders,
       page: () => const OrdersScreen(),
       binding: BindingsBuilder(() => Get.lazyPut(() => OrdersController())),
@@ -172,6 +186,16 @@ class RouterUtils {
       name: returnOrder,
       page: () => const ReturnOrderScreen(),
       binding: BindingsBuilder(() => Get.lazyPut(() => ReturnOrderController())),
+    ),
+    GetPage(
+      name: wallet,
+      page: () => const WalletScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => WalletController())),
+    ),
+    GetPage(
+      name: paymentSelection,
+      page: () => const PaymentSelectionScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => PaymentController())),
     ),
     // Add more routes as needed
     // GetPage(
