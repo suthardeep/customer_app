@@ -139,6 +139,8 @@ class OtpController extends GetxController {
           }
         }
 
+        await AppUtils.updateUser();
+
         // Normal login flow - navigate to home screen
         Get.offAllNamed(RouterUtils.dashboard);
       } else {

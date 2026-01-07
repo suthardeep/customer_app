@@ -2,26 +2,28 @@ import 'package:aavak_egs/models/user_model.dart';
 import 'package:aavak_egs/services/storage_service/storage.dart';
 import 'package:aavak_egs/services/firebase_service/firebase_service.dart';
 import 'package:aavak_egs/services/auth_service.dart';
+import 'package:get/get.dart';
 
 class AppUtils {
   AppUtils._() {
     _checkLogin();
   }
 
-  static UserModel? _userDetails;
+  static final Rx<UserModel?> _userDetails = Rx<UserModel?>(null);
   static bool _isLoggedInFromAuthService = false;
 
-  static set userDetails(UserModel? user) => _userDetails = user;
+  static set userDetails(UserModel? user) => _userDetails.value = user;
 
   // Check login status from both UserModel and AuthService
   static bool get isLogin {
     // Check if user has auth token in UserModel
-    final hasUserAuthToken = _userDetails?.authToken != null;
+    final hasUserAuthToken = _userDetails.value?.authToken != null;
     // Check if logged in via AuthService (stored in secure storage)
     return hasUserAuthToken || _isLoggedInFromAuthService;
   }
 
-  static UserModel get userDetails => _userDetails ?? UserModel();
+  static Rx<UserModel> get userDetails =>
+      _userDetails.value != null ? _userDetails.value!.obs : (UserModel().obs);
 
   static Future<void> initDependency() async {
     /// Firebase services
@@ -55,7 +57,7 @@ class AppUtils {
       await Storage.instance.getUser().then((value) async {
         if (value != null) {
           AppUtils.userDetails = value;
-          if (AppUtils.userDetails.authToken != null) {
+          if (AppUtils.userDetails.value.authToken != null) {
             // Uncomment and customize based on your needs
             // await AppUtils.getUserDetails();
           }

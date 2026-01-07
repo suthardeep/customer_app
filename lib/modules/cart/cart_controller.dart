@@ -92,7 +92,7 @@ class CartController extends GetxController {
     //     },
     //   },
     // );
-    var result = {'success': true, 'method': 'Razorpay'};
+    final result = {'success': true, 'method': 'Razorpay'};
     // Handle payment result
     if (result != null && result['success'] == true) {
       Get.snackbar(

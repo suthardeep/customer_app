@@ -1,3 +1,4 @@
+import 'package:aavak_egs/models/user_model.dart';
 import 'package:aavak_egs/modules/explore/explore_screen.dart';
 import 'package:aavak_egs/modules/home/home_screen.dart';
 import 'package:aavak_egs/modules/profile/profile_screen.dart';
@@ -9,6 +10,7 @@ import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/services/data_processing_service.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
+import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/api/api_error.dart';
 import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/profile_response.dart';
@@ -20,6 +22,7 @@ class DashboardController extends GetxController {
   final responseFromInvest = ''.obs;
   final DeepLinkService _deepLinkService = DeepLinkService();
   Rx<int> currentIndex = 0.obs;
+  Rx<UserModel> currentUser = AppUtils.userDetails;
 
   @override
   void onInit() {
@@ -65,6 +68,7 @@ class DashboardController extends GetxController {
 
   Future<void> _loadUserData() async {
     phoneNumber.value = await AuthService.getPhoneNumber() ?? '';
+    await _loadProfileSummary();
     await loadProfile();
   }
 
@@ -83,6 +87,7 @@ class DashboardController extends GetxController {
       if (response.status == ApiStatus.success && response.data != null) {
         try {
           profile.value = ProfileResponse.fromJson(response.data as Map<String, dynamic>);
+          await _loadProfileSummary();
         } catch (e) {
           SnackBarUtils.showApiFailed(
             error: ApiError(title: 'Error', message: 'Failed to parse profile'),
@@ -97,6 +102,14 @@ class DashboardController extends GetxController {
       isLoading.value = false;
     }
   }
+
+  Future<void> _loadProfileSummary() async {
+    try {
+      currentUser.value = AppUtils.userDetails.value;
+    } catch (_) {}
+  }
+
+  Future<void> refreshUserSummary() => _loadProfileSummary();
 
   Future<void> _processDataFromInvest(String data) async {
     final shouldProcess = await _showDataReceivedDialog(data);

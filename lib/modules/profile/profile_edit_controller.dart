@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/user_model.dart';
+import 'package:aavak_egs/modules/dashboard/dashboard_controller.dart';
 import 'package:aavak_egs/modules/profile/profile_controller.dart';
 import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/media_service.dart';
@@ -121,8 +122,11 @@ class ProfileEditController extends GetxController {
       final response = await AavakEgsApiService.updateProfile(updateData);
 
       if (response.status == ApiStatus.success) {
-        Get.find<ProfileController>().fetchProfileData();
+        await Get.find<ProfileController>().fetchProfileData();
         await AppUtils.updateUser();
+        if (Get.isRegistered<DashboardController>()) {
+          Get.find<DashboardController>().refreshUserSummary();
+        }
 
         SnackBarUtils.showApiSuccess(
           title: 'Success',

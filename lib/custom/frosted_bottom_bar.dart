@@ -9,6 +9,7 @@ class FrostedBottomBarItem {
   final IconData? activeIcon;
   final String label;
   final int? badge;
+  final Widget Function(BuildContext, bool)? customIconBuilder;
 
   const FrostedBottomBarItem({
     required this.icon,
@@ -16,6 +17,7 @@ class FrostedBottomBarItem {
     this.iconSvg = '',
     this.activeIcon,
     this.badge,
+    this.customIconBuilder,
   });
 }
 
@@ -114,25 +116,26 @@ class FrostedBottomBar extends StatelessWidget {
                                     Stack(
                                       clipBehavior: Clip.none,
                                       children: [
-                                        item.iconSvg.isNotEmpty
-                                            ? SvgPicture.asset(
-                                                item.iconSvg,
-                                                width: 24,
-                                                height: 24,
-                                                colorFilter: ColorFilter.mode(
-                                                  selected ? activeColor : inactiveColor,
-                                                  BlendMode.srcIn,
-                                                ),
-                                              )
-                                            : Icon(
-                                                selected
-                                                    ? (item.activeIcon ?? item.icon)
-                                                    : item.icon,
-                                                size: 24,
-                                                color: selected
-                                                    ? activeColor
-                                                    : inactiveColor,
-                                              ),
+                                        if (item.customIconBuilder != null)
+                                          item.customIconBuilder!(context, selected)
+                                        else if (item.iconSvg.isNotEmpty)
+                                          SvgPicture.asset(
+                                            item.iconSvg,
+                                            width: 24,
+                                            height: 24,
+                                            colorFilter: ColorFilter.mode(
+                                              selected ? activeColor : inactiveColor,
+                                              BlendMode.srcIn,
+                                            ),
+                                          )
+                                        else
+                                          Icon(
+                                            selected
+                                                ? (item.activeIcon ?? item.icon)
+                                                : item.icon,
+                                            size: 24,
+                                            color: selected ? activeColor : inactiveColor,
+                                          ),
                                         if ((item.badge ?? 0) > 0)
                                           Positioned(
                                             right: -8,

@@ -1,4 +1,5 @@
 import 'package:aavak_egs/utils/snackbar_utils.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
@@ -148,10 +149,57 @@ class DashboardScreen extends GetView<DashboardController> {
                                 label: 'Cart',
                                 badge: cartCount,
                               ),
-                              const FrostedBottomBarItem(
+                              FrostedBottomBarItem(
                                 icon: Icons.person_outline,
                                 activeIcon: Icons.person,
-                                label: 'John',
+                                label: controller.currentUser.value.name.isNotEmpty
+                                    ? controller.currentUser.value.name.split(' ').first
+                                    : 'Profile',
+                                customIconBuilder: (context, isSelected) {
+                                  return Obx(() {
+                                    final imgUrl =
+                                        controller.currentUser.value.profileImageUrl ??
+                                        '';
+                                    if (imgUrl.isNotEmpty) {
+                                      return Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: isSelected
+                                              ? Border.all(
+                                                  color: AppColors.brandPrimary,
+                                                  width: 2,
+                                                )
+                                              : null,
+                                        ),
+                                        child: ClipOval(
+                                          child: CachedNetworkImage(
+                                            imageUrl: imgUrl,
+                                            fit: BoxFit.cover,
+                                            placeholder: (context, url) => Icon(
+                                              Icons.person,
+                                              size: 16,
+                                              color: AppColors.lightTextSecondary,
+                                            ),
+                                            errorWidget: (context, url, error) => Icon(
+                                              Icons.person,
+                                              size: 16,
+                                              color: AppColors.lightTextSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return Icon(
+                                      isSelected ? Icons.person : Icons.person_outline,
+                                      size: 24,
+                                      color: isSelected
+                                          ? AppColors.brandPrimary
+                                          : const Color(0xFF8E8E93),
+                                    );
+                                  });
+                                },
                               ),
                             ],
                             currentIndex: controller.currentIndex.value,

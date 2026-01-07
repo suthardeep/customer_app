@@ -60,5 +60,13 @@
         </intent>
         <!-- Query for invest app (Aavak Finance) -->
         <package android:name="com.aavak.finance" />
+
+        <!-- UPI Apps for Custom Payment UI -->
+        <package android:name="com.google.android.apps.nbu.paisa.user" />  <!-- Google Pay -->
+        <package android:name="net.one97.paytm" />  <!-- Paytm -->
+        <package android:name="com.phonepe.app" />  <!-- PhonePe -->
+        <package android:name="in.org.npci.upiapp" />  <!-- BHIM -->
+        <package android:name="com.amazon.mobile.shopping" />  <!-- Amazon Pay -->
+        <package android:name="in.amazon.mShop.android.shopping" />  <!-- Amazon Pay India -->
     </queries>
 </manifest>

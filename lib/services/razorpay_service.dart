@@ -1,5 +1,5 @@
 import 'dart:developer';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:razorpay_flutter_customui/razorpay_flutter_customui.dart';
 import 'package:get/get.dart';
 
 /// Service class to handle Razorpay payment integration
@@ -11,10 +11,9 @@ class RazorpayService {
   late Razorpay _razorpay;
   bool _isInitialized = false;
 
-  // Callbacks
-  Function(PaymentSuccessResponse)? _onPaymentSuccess;
-  Function(PaymentFailureResponse)? _onPaymentError;
-  Function()? _onExternalWallet;
+  // Callbacks - Custom UI returns Maps, not typed objects
+  Function(Map<String, dynamic>)? _onPaymentSuccess;
+  Function(Map<String, dynamic>)? _onPaymentError;
 
   /// Initialize Razorpay
   void initialize() {
@@ -23,34 +22,33 @@ class RazorpayService {
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     _isInitialized = true;
 
     log('Razorpay initialized successfully');
   }
 
-  /// Open Razorpay checkout
+  /// Submit Razorpay UPI payment with specific app
+  ///
+  /// This launches a specific UPI app directly, bypassing Razorpay's UI.
   ///
   /// Parameters:
-  /// - [amount]: Amount in paise (smallest currency unit). For ₹100, pass 10000
-  /// - [orderId]: Optional order ID from your backend
-  /// - [name]: Customer name
-  /// - [email]: Customer email
+  /// - [amount]: Amount in paise
   /// - [contact]: Customer phone number
-  /// - [description]: Payment description
+  /// - [upiPackageName]: Package name of UPI app to launch (e.g., 'com.phonepe.app')
+  /// - [vpa]: Optional UPI ID (e.g., 'user@upi')
+  /// - [orderId]: Optional order ID from backend
+  /// - [email]: Customer email
   /// - [onSuccess]: Success callback
   /// - [onError]: Error callback
-  /// - [onExternalWallet]: External wallet callback
-  Future<void> openCheckout({
-    required int amount, // Amount in paise
-    String? orderId,
-    required String name,
-    required String email,
+  Future<void> submitUpiPayment({
+    required int amount,
     required String contact,
-    String description = 'Payment',
-    required Function(PaymentSuccessResponse) onSuccess,
-    required Function(PaymentFailureResponse) onError,
-    Function()? onExternalWallet,
+    required String upiPackageName, // Package name of the UPI app
+    String? vpa, // UPI ID
+    String? orderId,
+    String? email,
+    required Function(Map<String, dynamic>) onSuccess,
+    required Function(Map<String, dynamic>) onError,
   }) async {
     if (!_isInitialized) {
       initialize();
@@ -59,87 +57,177 @@ class RazorpayService {
     // Store callbacks
     _onPaymentSuccess = onSuccess;
     _onPaymentError = onError;
-    _onExternalWallet = onExternalWallet;
 
+    // UPI-specific payment options
     var options = {
       'key': _getRazorpayKey(),
-      'amount': amount, // Amount in paise
-      'name': 'Aavak EGS',
-      'description': description,
-      'timeout': 300, // 5 minutes in seconds
-      'prefill': {
-        'contact': contact,
-        'email': email,
-        'name': name,
-      },
-      'theme': {
-        'color': '#004660', // Your brand color
-      },
+      'amount': amount,
+      'currency': 'INR',
+      'contact': contact,
+      'method': 'upi', // Force UPI method
+      '_[flow]': 'intent', // Use intent flow
     };
 
-    // Add order ID if provided (recommended for production)
+    // Add package name to launch specific app
+    if (upiPackageName.isNotEmpty) {
+      options['_[app]'] = upiPackageName;
+    }
+
+    // Add VPA if provided
+    if (vpa != null && vpa.isNotEmpty) {
+      options['vpa'] = vpa;
+    }
+
+    // Add optional fields
+    if (email != null && email.isNotEmpty) {
+      options['email'] = email;
+    }
+
     if (orderId != null && orderId.isNotEmpty) {
       options['order_id'] = orderId;
     }
 
+    log('UPI Payment options: $options');
+
     try {
-      _razorpay.open(options);
+      _razorpay.submit(options);
+      log('UPI payment submitted for app: $upiPackageName');
     } catch (e) {
-      log('Error opening Razorpay: $e');
+      log('Error submitting UPI payment: $e');
       Get.snackbar(
         'Error',
-        'Failed to open payment gateway: $e',
+        'Failed to process UPI payment: $e',
         snackPosition: SnackPosition.BOTTOM,
       );
     }
   }
 
-  /// Handle successful payment
-  void _handlePaymentSuccess(PaymentSuccessResponse response) {
-    log('Payment Success: ${response.paymentId}');
-    log('Order ID: ${response.orderId}');
-    log('Signature: ${response.signature}');
+  /// Submit Razorpay payment (Generic - for Wallet/Netbanking/Cards)
+  ///
+  /// Parameters:
+  /// - [amount]: Amount in paise (smallest currency unit). For ₹100, pass 10000
+  /// - [orderId]: Optional order ID from your backend
+  /// - [contact]: Customer phone number (required)
+  /// - [email]: Customer email (optional)
+  /// - [onSuccess]: Success callback (receives Map with payment details)
+  /// - [onError]: Error callback (receives Map with error details)
+  Future<void> submitPayment({
+    required int amount, // Amount in paise
+    String? orderId,
+    required String contact, // Customer phone
+    String? email, // Customer email
+    required Function(Map<String, dynamic>) onSuccess,
+    required Function(Map<String, dynamic>) onError,
+  }) async {
+    if (!_isInitialized) {
+      initialize();
+    }
 
-    _onPaymentSuccess?.call(response);
-    _clearCallbacks();
+    // Store callbacks
+    _onPaymentSuccess = onSuccess;
+    _onPaymentError = onError;
+
+    // Payment options as per official documentation
+    var options = {
+      'key': _getRazorpayKey(),
+      'amount': amount,
+      'currency': 'INR',
+      'contact': contact, // Required field
+    };
+
+    // Add optional fields
+    if (email != null && email.isNotEmpty) {
+      options['email'] = email;
+    }
+
+    if (orderId != null && orderId.isNotEmpty) {
+      options['order_id'] = orderId;
+    }
+
+    log('Payment options: $options');
+
+    try {
+      // Submit payment using custom UI - payment happens in background
+      _razorpay.submit(options);
+      log('Razorpay payment submitted successfully');
+    } catch (e) {
+      log('Error submitting Razorpay payment: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to process payment: $e',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
   }
 
-  /// Handle payment error
-  void _handlePaymentError(PaymentFailureResponse response) {
-    log('Payment Error: ${response.code} - ${response.message}');
+  /// Handle successful payment - Custom UI returns Map objects
+  void _handlePaymentSuccess(dynamic response) {
+    try {
+      // Custom UI returns Map instead of typed object
+      final Map<String, dynamic> data = response is Map<String, dynamic>
+          ? response
+          : Map<String, dynamic>.from(response as Map);
 
-    _onPaymentError?.call(response);
-    _clearCallbacks();
+      log('Payment Success: ${data['razorpay_payment_id']}');
+      log('Order ID: ${data['razorpay_order_id']}');
+      log('Signature: ${data['razorpay_signature']}');
+
+      _onPaymentSuccess?.call(data);
+      _clearCallbacks();
+    } catch (e) {
+      log('Error handling payment success: $e');
+      _clearCallbacks();
+    }
   }
 
-  /// Handle external wallet selection
-  void _handleExternalWallet(ExternalWalletResponse response) {
-    log('External Wallet: ${response.walletName}');
+  /// Handle payment error - Custom UI returns Map objects
+  void _handlePaymentError(dynamic response) {
+    try {
+      // Custom UI returns Map instead of typed object
+      // Handle both Map<Object?, Object?> and Map<String, dynamic>
+      Map<String, dynamic> data;
 
-    _onExternalWallet?.call();
-    _clearCallbacks();
+      if (response is Map<String, dynamic>) {
+        data = response;
+      } else if (response is Map) {
+        // Convert Map<Object?, Object?> to Map<String, dynamic>
+        data = Map<String, dynamic>.from(
+          response.map((key, value) => MapEntry(key.toString(), value)),
+        );
+      } else {
+        log('Unexpected response type: ${response.runtimeType}');
+        data = {'error': 'Unexpected error format'};
+      }
+
+      // Log all keys to debug response format
+      log('Payment Error Response Keys: ${data.keys.toList()}');
+      log('Payment Error Full Response: $data');
+
+      _onPaymentError?.call(data);
+      _clearCallbacks();
+    } catch (e) {
+      log('Error handling payment error: $e');
+      // Still call error callback with basic error
+      _onPaymentError?.call({
+        'code': -1,
+        'description': 'Error processing payment response',
+      });
+      _clearCallbacks();
+    }
   }
 
   /// Clear stored callbacks
   void _clearCallbacks() {
     _onPaymentSuccess = null;
     _onPaymentError = null;
-    _onExternalWallet = null;
   }
 
   /// Get Razorpay API key based on environment
   String _getRazorpayKey() {
     // TODO: Replace with your actual Razorpay keys
     // For testing, use test key. For production, use live key.
-    const bool isProduction = false;
-
-    if (isProduction) {
-      // Production key - Store securely
-      return 'rzp_live_YOUR_LIVE_KEY';
-    } else {
-      // Test key for development
-      return 'rzp_test_6R3cttORKZSBLo';
-    }
+    // Test key for development
+    return 'rzp_test_6R3cttORKZSBLo';
   }
 
   /// Dispose Razorpay instance

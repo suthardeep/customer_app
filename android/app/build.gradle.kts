@@ -39,10 +39,10 @@ android {
 
             // Note: ProGuard is disabled for now. Enable when needed for production.
             // isMinifyEnabled = true
-            // proguardFiles(
-            //     getDefaultProguardFile("proguard-android-optimize.txt"),
-            //     "proguard-rules.pro"
-            // )
+            proguardFiles(
+                 getDefaultProguardFile("proguard-android.txt"),
+                 "proguard-rules.pro"
+            )
         }
     }
 }
