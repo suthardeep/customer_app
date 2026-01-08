@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/data/mock_products.dart';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 
 enum OrderStatus { packed, shipped, outForDelivery, delivered }
 
@@ -70,9 +72,7 @@ class OrdersController extends GetxController {
         final status = OrderStatus.values[index % OrderStatus.values.length];
         // Set the 4th order (index 3) to have a return status for testing
         // This order will be delivered status and show the return UI
-        final returnStatus = index == 3
-            ? ReturnStatus.confirmPickup
-            : ReturnStatus.none;
+        final returnStatus = index == 3 ? ReturnStatus.confirmPickup : ReturnStatus.none;
         return OrderItem(
           id: prod.id,
           name: prod.title,
@@ -93,7 +93,11 @@ class OrdersController extends GetxController {
         );
       });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch orders: $e');
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to fetch orders: $e',
+        color: Colors.red,
+      );
     } finally {
       isLoading.value = false;
     }

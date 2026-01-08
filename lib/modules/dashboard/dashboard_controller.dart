@@ -29,6 +29,10 @@ class DashboardController extends GetxController {
     super.onInit();
     _initDeepLinks();
     _loadUserData();
+
+    AppUtils.userDetails.listen((user) {
+      currentUser.value = user;
+    });
   }
 
   void _initDeepLinks() {

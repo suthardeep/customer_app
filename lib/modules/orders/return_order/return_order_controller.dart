@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/orders/orders_controller.dart';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 
 class ReturnOrderController extends GetxController {
   final OrderItem order = Get.arguments as OrderItem;
@@ -40,19 +41,19 @@ class ReturnOrderController extends GetxController {
 
   void submitReturn() {
     if (!isFormValid) {
-      Get.snackbar(
-        'Error',
-        'Please fill all required fields',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Please fill all required fields',
+        color: Colors.red,
       );
       return;
     }
 
     // TODO: Process return order API call
-    Get.snackbar(
-      'Success',
-      'Return request submitted successfully',
-      snackPosition: SnackPosition.BOTTOM,
+    SnackBarUtils.showSimple(
+      title: 'Success',
+      message: 'Return request submitted successfully',
+      color: Colors.green,
     );
     Get.back();
   }

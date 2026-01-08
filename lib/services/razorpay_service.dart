@@ -1,6 +1,8 @@
 import 'dart:developer';
+import 'package:flutter/material.dart';
 import 'package:razorpay_flutter_customui/razorpay_flutter_customui.dart';
-import 'package:get/get.dart';
+import 'package:aavak_egs/services/payment_backend_service.dart';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 
 /// Service class to handle Razorpay payment integration
 class RazorpayService {
@@ -25,6 +27,187 @@ class RazorpayService {
     _isInitialized = true;
 
     log('Razorpay initialized successfully');
+  }
+
+  /// Fallback: Get apps that support UPI via Razorpay plugin
+  /// Normalizes output to a list of {appName, packageName}
+  Future<List<Map<String, String>>> getSupportedUpiApps() async {
+    if (!_isInitialized) initialize();
+
+    try {
+      final apps = await _razorpay.getAppsWhichSupportUpi();
+
+      final List<Map<String, String>> normalized = [];
+
+      if (apps is List) {
+        for (final a in apps) {
+          if (a is Map) {
+            final appName = (a['appName'] ?? a['name'] ?? a['label'] ?? '').toString();
+            final packageName = (a['packageName'] ?? a['package'] ?? a['pkg'] ?? '')
+                .toString();
+            final iconBase64 = a['icon']?.toString() ?? '';
+            log(
+              'UPI App: name=$appName, pkg=$packageName, hasIcon=${iconBase64.isNotEmpty}',
+            );
+            if (packageName.isNotEmpty || appName.isNotEmpty) {
+              normalized.add({
+                'appName': appName,
+                'packageName': packageName,
+                'icon': iconBase64,
+              });
+            }
+          } else {
+            // If plugin returns string identifiers
+            final s = a.toString();
+            normalized.add({'appName': s, 'packageName': s, 'icon': ''});
+          }
+        }
+      } else if (apps is Map) {
+        apps.forEach((key, value) {
+          normalized.add({
+            'packageName': key.toString(),
+            'appName': value.toString(),
+            'icon': '',
+          });
+        });
+      }
+
+      log(
+        'Razorpay UPI apps normalized: ${normalized.map((e) => e['appName']).toList()}',
+      );
+      return normalized;
+    } catch (e) {
+      log('Error getting UPI apps via Razorpay: $e');
+      return [];
+    }
+  }
+
+  /// Fetch payment methods supported for the current key
+  Future<Map<String, dynamic>> getPaymentMethods() async {
+    if (!_isInitialized) initialize();
+    try {
+      final Map<dynamic, dynamic> methods = await _razorpay.getPaymentMethods();
+      final Map<String, dynamic> data = methods.map(
+        (key, value) => MapEntry(key.toString(), value),
+      );
+      log('Razorpay payment methods fetched: ${data.keys.toList()}');
+      return data;
+    } catch (e) {
+      log('Error fetching payment methods: $e');
+      return <String, dynamic>{};
+    }
+  }
+
+  /// Enabled wallet names from payment methods
+  Future<List<String>> getEnabledWalletNames() async {
+    final methods = await getPaymentMethods();
+    final wallets = methods['wallet'];
+    final List<String> names = [];
+    if (wallets is Map) {
+      wallets.forEach((key, value) {
+        if (value == true) {
+          names.add(key.toString());
+        }
+      });
+    }
+    log('Enabled wallets: $names');
+    return names;
+  }
+
+  /// Netbanking banks as list of {code, name}
+  Future<List<Map<String, String>>> getNetbankingBanks() async {
+    final methods = await getPaymentMethods();
+    final nb = methods['netbanking'];
+    final List<Map<String, String>> banks = [];
+    if (nb is Map) {
+      nb.forEach((code, name) {
+        banks.add({'code': code.toString(), 'name': name.toString()});
+      });
+    }
+    log('Netbanking banks: ${banks.map((b) => b['code']).toList()}');
+    return banks;
+  }
+
+  /// Submit wallet payment specifying wallet name (e.g., 'paytm', 'mobikwik')
+  Future<void> submitWalletPayment({
+    required int amount,
+    required String contact,
+    String? email,
+    String? orderId,
+    required String walletName,
+    required Function(Map<String, dynamic>) onSuccess,
+    required Function(Map<String, dynamic>) onError,
+  }) async {
+    if (!_isInitialized) initialize();
+
+    _onPaymentSuccess = onSuccess;
+    _onPaymentError = onError;
+
+    final options = {
+      'key': _getRazorpayKey(),
+      'amount': amount,
+      'currency': 'INR',
+      'contact': contact,
+      'method': 'wallet',
+      'wallet': walletName,
+    };
+
+    if (email != null && email.isNotEmpty) options['email'] = email;
+    if (orderId != null && orderId.isNotEmpty) options['order_id'] = orderId;
+
+    log('Wallet payment options: $options');
+    try {
+      _razorpay.submit(options);
+      log('Razorpay wallet payment submitted');
+    } catch (e) {
+      log('Error submitting wallet payment: $e');
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to process wallet payment: $e',
+        color: Colors.red,
+      );
+    }
+  }
+
+  /// Submit netbanking payment with bank code (e.g., 'UTIB' for Axis)
+  Future<void> submitNetbankingPayment({
+    required int amount,
+    required String contact,
+    String? email,
+    String? orderId,
+    required String bankCode,
+    required Function(Map<String, dynamic>) onSuccess,
+    required Function(Map<String, dynamic>) onError,
+  }) async {
+    if (!_isInitialized) initialize();
+
+    _onPaymentSuccess = onSuccess;
+    _onPaymentError = onError;
+
+    final options = {
+      'key': _getRazorpayKey(),
+      'amount': amount,
+      'currency': 'INR',
+      'contact': contact,
+      'method': 'netbanking',
+      'bank': bankCode,
+    };
+
+    if (email != null && email.isNotEmpty) options['email'] = email;
+    if (orderId != null && orderId.isNotEmpty) options['order_id'] = orderId;
+
+    log('Netbanking payment options: $options');
+    try {
+      _razorpay.submit(options);
+      log('Razorpay netbanking payment submitted');
+    } catch (e) {
+      log('Error submitting netbanking payment: $e');
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to process netbanking payment: $e',
+        color: Colors.red,
+      );
+    }
   }
 
   /// Submit Razorpay UPI payment with specific app
@@ -65,17 +248,20 @@ class RazorpayService {
       'currency': 'INR',
       'contact': contact,
       'method': 'upi', // Force UPI method
-      '_[flow]': 'intent', // Use intent flow
     };
 
-    // Add package name to launch specific app
-    if (upiPackageName.isNotEmpty) {
-      options['_[app]'] = upiPackageName;
-    }
-
-    // Add VPA if provided
+    // Determine flow based on whether VPA is provided
     if (vpa != null && vpa.isNotEmpty) {
+      // VPA/UPI ID payment - use collect flow
+      options['_[flow]'] = 'collect';
       options['vpa'] = vpa;
+    } else if (upiPackageName.isNotEmpty) {
+      // App-specific payment - use intent flow
+      options['_[flow]'] = 'intent';
+      options['upi_app_package_name'] = upiPackageName;
+    } else {
+      // Generic UPI (show all apps) - use intent flow
+      options['_[flow]'] = 'intent';
     }
 
     // Add optional fields
@@ -94,10 +280,10 @@ class RazorpayService {
       log('UPI payment submitted for app: $upiPackageName');
     } catch (e) {
       log('Error submitting UPI payment: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to process UPI payment: $e',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to process UPI payment: $e',
+        color: Colors.red,
       );
     }
   }
@@ -152,10 +338,10 @@ class RazorpayService {
       log('Razorpay payment submitted successfully');
     } catch (e) {
       log('Error submitting Razorpay payment: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to process payment: $e',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to process payment: $e',
+        color: Colors.red,
       );
     }
   }
@@ -250,17 +436,16 @@ class RazorpayService {
     Map<String, dynamic>? notes,
   }) async {
     try {
-      // TODO: Implement backend API call to create Razorpay order
-      // Example:
-      // final response = await dio.post('/api/razorpay/create-order', data: {
-      //   'amount': amount,
-      //   'currency': currency,
-      //   'notes': notes,
-      // });
-      // return response.data['order_id'];
-
-      log('Create order API not implemented yet');
-      return null;
+      // Use lightweight backend client per integration doc
+      // Expects: { id, amount, currency, status, ... }
+      final order = await PaymentBackendService.instance.createOrder(
+        amountPaise: amount,
+        currency: currency,
+        notes: notes,
+      );
+      final orderId = order['id'] as String?;
+      log('Created Razorpay order: $orderId');
+      return orderId;
     } catch (e) {
       log('Error creating order: $e');
       return null;
@@ -276,17 +461,13 @@ class RazorpayService {
     required String signature,
   }) async {
     try {
-      // TODO: Implement backend API call to verify payment signature
-      // Example:
-      // final response = await dio.post('/api/razorpay/verify-payment', data: {
-      //   'order_id': orderId,
-      //   'payment_id': paymentId,
-      //   'signature': signature,
-      // });
-      // return response.data['verified'] == true;
-
-      log('Verify payment API not implemented yet');
-      return false;
+      final ok = await PaymentBackendService.instance.verifySignature(
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+        razorpaySignature: signature,
+      );
+      log('Signature verified: $ok');
+      return ok;
     } catch (e) {
       log('Error verifying payment: $e');
       return false;

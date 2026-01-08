@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/models/transaction_model.dart';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 
 class WalletController extends GetxController {
   // Observable variables
@@ -70,10 +72,10 @@ class WalletController extends GetxController {
         ),
       ];
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to load wallet data: $e',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to load wallet data: $e',
+        color: Colors.red,
       );
     } finally {
       isLoading.value = false;
@@ -83,38 +85,38 @@ class WalletController extends GetxController {
   /// Handle withdraw action
   void handleWithdraw() {
     if (redeemAmount.value <= 0) {
-      Get.snackbar(
-        'Invalid Amount',
-        'Redeem amount must be greater than 0',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Invalid Amount',
+        message: 'Redeem amount must be greater than 0',
+        color: Colors.orange,
       );
       return;
     }
 
     if (redeemAmount.value > balance.value) {
-      Get.snackbar(
-        'Insufficient Balance',
-        'Your redeem amount exceeds available balance',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Insufficient Balance',
+        message: 'Your redeem amount exceeds available balance',
+        color: Colors.orange,
       );
       return;
     }
 
     // TODO: Implement actual withdraw logic
-    Get.snackbar(
-      'Withdraw',
-      'Withdraw functionality will be implemented',
-      snackPosition: SnackPosition.BOTTOM,
+    SnackBarUtils.showSimple(
+      title: 'Withdraw',
+      message: 'Withdraw functionality will be implemented',
+      color: Colors.blue,
     );
   }
 
   /// Handle see all transactions
   void viewAllTransactions() {
     // TODO: Navigate to full transaction history or expand the list
-    Get.snackbar(
-      'Transactions',
-      'View all transactions',
-      snackPosition: SnackPosition.BOTTOM,
+    SnackBarUtils.showSimple(
+      title: 'Transactions',
+      message: 'View all transactions',
+      color: Colors.blue,
     );
   }
 

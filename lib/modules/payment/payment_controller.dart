@@ -1,8 +1,12 @@
+import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:get/get.dart';
+import 'package:flutter/material.dart';
 import 'package:aavak_egs/services/razorpay_service.dart';
-import 'package:aavak_egs/services/upi_discovery_service.dart';
 import 'package:aavak_egs/services/storage_service.dart';
+import 'package:aavak_egs/services/app_icon_service.dart';
 import 'dart:developer';
+import 'dart:typed_data';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
 
 enum PaymentMethodType { aavakCoins, upi, wallet, netbanking, payOnDelivery }
 
@@ -38,23 +42,30 @@ class PaymentController extends GetxController {
   // UPI Apps
   final upiApps = <PaymentMethod>[].obs;
 
+  // Enabled payment methods
+  final enabledWallets = <String>[].obs;
+  final enabledBanks = <Map<String, String>>[].obs;
+  final hasWalletEnabled = false.obs;
+  final hasNetbankingEnabled = false.obs;
+
   // Loading state
   final isProcessingPayment = false.obs;
 
   // Services
   final _razorpayService = RazorpayService();
-  final _upiDiscoveryService = UpiDiscoveryService();
   final _storageService = StorageService();
 
-  // Installed UPI apps
-  final RxList<UpiAppInfo> installedUpiApps = <UpiAppInfo>[].obs;
+  // UPI state
   final RxList<String> recentUpiIds = <String>[].obs;
   final RxBool isLoadingUpiApps = false.obs;
+  final RxMap<String, Uint8List> appIconCache = <String, Uint8List>{}.obs;
 
   // User details - These should come from user profile/session
   // For now using placeholder values
-  String get _userContact => '9999999999'; // TODO: Get from user profile
-  String get _userEmail => 'customer@example.com'; // TODO: Get from user profile
+  String get _userContact => AppUtils.userDetails.value.mobile;
+  String get _userEmail => AppUtils.userDetails.value.email.isEmpty
+      ? 'example@gmail.com'
+      : AppUtils.userDetails.value.email;
 
   @override
   void onInit() {
@@ -72,35 +83,59 @@ class PaymentController extends GetxController {
     _initializePaymentMethods();
     _loadInstalledUpiApps();
     _loadRecentUpiIds();
+    _loadEnabledPaymentMethods();
   }
 
   void _initializePaymentMethods() {
     // UPI apps will be loaded dynamically
     upiApps.value = [];
-
-    // TODO: Fetch actual wallet balance from API
     walletBalance.value = 500;
   }
 
-  /// Load installed UPI apps from device
+  /// Load enabled wallets and netbanking from Razorpay
+  Future<void> _loadEnabledPaymentMethods() async {
+    try {
+      final wallets = await _razorpayService.getEnabledWalletNames();
+      enabledWallets.value = wallets;
+      hasWalletEnabled.value = wallets.isNotEmpty;
+      log('Enabled wallets: $wallets');
+
+      final banks = await _razorpayService.getNetbankingBanks();
+      enabledBanks.value = banks;
+      hasNetbankingEnabled.value = banks.isNotEmpty;
+      log('Enabled banks: ${banks.length}');
+    } catch (e) {
+      log('Error loading enabled payment methods: $e');
+    }
+  }
+
+  /// Load installed UPI apps from Razorpay
   Future<void> _loadInstalledUpiApps() async {
     try {
       isLoadingUpiApps.value = true;
-      final apps = await _upiDiscoveryService.getInstalledApps();
+      final rzpApps = await _razorpayService.getSupportedUpiApps();
 
-      installedUpiApps.value = apps;
+      upiApps.value = rzpApps
+          .map((e) {
+            final pkg = e['packageName'] ?? '';
+            final name = e['appName'] ?? (pkg.isNotEmpty ? pkg : 'UPI App');
+            final iconBase64 = e['icon'] ?? '';
+            return PaymentMethod(
+              id: pkg,
+              name: name,
+              icon: iconBase64,
+              type: PaymentMethodType.upi,
+            );
+          })
+          .where((m) => m.id.isNotEmpty || m.name.isNotEmpty)
+          .toList();
 
-      // Convert to PaymentMethod format for compatibility
-      upiApps.value = apps.map((app) {
-        return PaymentMethod(
-          id: app.packageName,
-          name: app.appName,
-          icon: null, // Icon will be rendered using app.iconBuilder()
-          type: PaymentMethodType.upi,
-        );
-      }).toList();
+      log(
+        'Loaded ${upiApps.length} UPI apps from Razorpay: ${upiApps.map((m) => m.name).toList()}',
+      );
 
-      log('Loaded ${apps.length} installed UPI apps');
+      // Load actual app icons
+      await _loadAppIcons();
     } catch (e) {
       log('Error loading UPI apps: $e');
     } finally {
@@ -108,9 +143,25 @@ class PaymentController extends GetxController {
     }
   }
 
-  /// Public method to refresh UPI apps (clears cache and reloads)
+  /// Load actual app icons from Android
+  Future<void> _loadAppIcons() async {
+    for (final app in upiApps) {
+      if (app.id.isNotEmpty) {
+        try {
+          final iconBytes = await AppIconService.getAppIcon(app.id);
+          if (iconBytes != null) {
+            appIconCache[app.id] = iconBytes;
+            log('Loaded icon for ${app.name}');
+          }
+        } catch (e) {
+          log('Failed to load icon for ${app.name}: $e');
+        }
+      }
+    }
+  }
+
+  /// Public method to refresh UPI apps
   Future<void> refreshUpiApps() async {
-    _upiDiscoveryService.clearCache();
     await _loadInstalledUpiApps();
   }
 
@@ -148,8 +199,13 @@ class PaymentController extends GetxController {
   bool get isPaymentMethodSelected {
     if (selectedPaymentMethod.value == null) return false;
 
-    // If UPI is selected, make sure an app is chosen
+    // If UPI is selected, check if it's a VPA (contains @) or a UPI app
     if (selectedPaymentMethod.value!.type == PaymentMethodType.upi) {
+      // VPA (saved UPI ID) is valid if it contains @
+      if (selectedPaymentMethod.value!.id.contains('@')) {
+        return true;
+      }
+      // Otherwise check if a UPI app is selected
       return selectedUpiApp.value != null;
     }
 
@@ -159,10 +215,10 @@ class PaymentController extends GetxController {
   // Handle continue button
   Future<void> handleContinuePayment() async {
     if (!isPaymentMethodSelected) {
-      Get.snackbar(
-        'Payment Method Required',
-        'Please select a payment method to continue',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Payment Method Required',
+        message: 'Please select a payment method to continue',
+        color: Colors.orange,
       );
       return;
     }
@@ -172,10 +228,11 @@ class PaymentController extends GetxController {
     // Validate Aavak Coins payment
     if (method.type == PaymentMethodType.aavakCoins) {
       if (!canPayWithCoins) {
-        Get.snackbar(
-          'Insufficient Balance',
-          'You don\'t have enough Aavak Coins. Please select another payment method.',
-          snackPosition: SnackPosition.BOTTOM,
+        SnackBarUtils.showSimple(
+          title: 'Insufficient Balance',
+          message:
+              'You don\'t have enough Aavak Coins. Please select another payment method.',
+          color: Colors.orange,
         );
         return;
       }
@@ -193,8 +250,13 @@ class PaymentController extends GetxController {
           break;
 
         case PaymentMethodType.upi:
-          // Opens Razorpay - callbacks will handle success/failure
-          await _processUpiPayment();
+          // Check if it's a saved UPI ID (VPA) or UPI app
+          if (selectedPaymentMethod.value?.id.contains('@') == true) {
+            await processUpiIdPayment(selectedPaymentMethod.value!.id);
+          } else {
+            // Opens Razorpay - callbacks will handle success/failure
+            await _processUpiPayment();
+          }
           break;
 
         case PaymentMethodType.wallet:
@@ -215,11 +277,16 @@ class PaymentController extends GetxController {
       }
     } catch (e) {
       isProcessingPayment.value = false;
-      Get.snackbar(
-        'Payment Failed',
-        'Failed to process payment: $e',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Payment Failed',
+        message: 'Failed to process payment: $e',
+        color: Colors.red,
       );
+    } finally {
+      // Ensure processing state is reset even if catch doesn't trigger
+      if (isProcessingPayment.value) {
+        isProcessingPayment.value = false;
+      }
     }
   }
 
@@ -229,10 +296,10 @@ class PaymentController extends GetxController {
 
     Get.back(result: {'success': true, 'method': methodName});
 
-    Get.snackbar(
-      'Payment Successful',
-      'Your order has been placed successfully!',
-      snackPosition: SnackPosition.BOTTOM,
+    SnackBarUtils.showSimple(
+      title: 'Payment Successful',
+      message: 'Your order has been placed successfully!',
+      color: Colors.green,
     );
   }
 
@@ -258,7 +325,7 @@ class PaymentController extends GetxController {
 
     if (selectedApp == null) {
       // Fallback: if discovery returned no apps, open system chooser via Razorpay
-      if (installedUpiApps.isEmpty) {
+      if (upiApps.isEmpty) {
         log('🔵 No UPI app selected and none discovered. Opening system UPI chooser.');
 
         final amountInPaise = totalAmount.value * 100;
@@ -274,10 +341,10 @@ class PaymentController extends GetxController {
         return;
       }
 
-      Get.snackbar(
-        'Error',
-        'Please select a UPI app',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Please select a UPI app',
+        color: Colors.red,
       );
       return;
     }
@@ -304,7 +371,7 @@ class PaymentController extends GetxController {
       amount: amountInPaise,
       contact: _userContact,
       upiPackageName: selectedApp.id, // Package name of selected UPI app
-      email: _userEmail,
+      email: _userEmail.isNotEmpty ? _userEmail : 'customer@example.com',
       // orderId: orderId, // Uncomment when backend is ready
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
@@ -316,13 +383,21 @@ class PaymentController extends GetxController {
   /// Process UPI payment with specific UPI ID (VPA)
   Future<void> processUpiIdPayment(String vpa) async {
     if (vpa.isEmpty) {
-      Get.snackbar('Error', 'Please enter UPI ID', snackPosition: SnackPosition.BOTTOM);
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Please enter UPI ID',
+        color: Colors.red,
+      );
       return;
     }
 
     // Validate UPI ID
     if (!_storageService.isValidUpiId(vpa)) {
-      Get.snackbar('Error', 'Invalid UPI ID format', snackPosition: SnackPosition.BOTTOM);
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Invalid UPI ID format',
+        color: Colors.red,
+      );
       return;
     }
 
@@ -341,9 +416,9 @@ class PaymentController extends GetxController {
       await _razorpayService.submitUpiPayment(
         amount: amountInPaise,
         contact: _userContact,
-        upiPackageName: '', // Empty means show all UPI apps
+        upiPackageName: '', // Empty for VPA payments
         vpa: vpa,
-        email: _userEmail,
+        email: _userEmail.isNotEmpty ? _userEmail : 'customer@example.com',
         onSuccess: _handleRazorpaySuccess,
         onError: _handleRazorpayError,
       );
@@ -351,10 +426,10 @@ class PaymentController extends GetxController {
       log('🔵 UPI payment submitted with VPA: $vpa');
     } catch (e) {
       isProcessingPayment.value = false;
-      Get.snackbar(
-        'Error',
-        'Failed to process payment: $e',
-        snackPosition: SnackPosition.BOTTOM,
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to process payment: $e',
+        color: Colors.red,
       );
     }
   }
@@ -365,10 +440,34 @@ class PaymentController extends GetxController {
 
     final amountInPaise = totalAmount.value * 100;
 
-    await _razorpayService.submitPayment(
+    // Fetch enabled wallets
+    final wallets = await _razorpayService.getEnabledWalletNames();
+    if (wallets.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'No Wallets Enabled',
+        message:
+            'Your Razorpay account does not have wallets enabled or accessible with the current key.',
+        color: Colors.orange,
+      );
+      return;
+    }
+
+    final selectedWallet = wallets.first;
+    log('Selected wallet: $selectedWallet');
+
+    // Optional: create order on backend
+    String? orderId;
+    try {
+      orderId = await _razorpayService.createOrder(amount: amountInPaise);
+    } catch (_) {}
+
+    await _razorpayService.submitWalletPayment(
       amount: amountInPaise,
       contact: _userContact,
       email: _userEmail,
+      orderId: orderId,
+      walletName: selectedWallet,
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
     );
@@ -380,10 +479,34 @@ class PaymentController extends GetxController {
 
     final amountInPaise = totalAmount.value * 100;
 
-    await _razorpayService.submitPayment(
+    // Fetch supported banks
+    final banks = await _razorpayService.getNetbankingBanks();
+    if (banks.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'No Banks Available',
+        message:
+            'Netbanking methods not available for the current key. Enable in Razorpay Dashboard.',
+        color: Colors.orange,
+      );
+      return;
+    }
+
+    final selectedBankCode = banks.first['code'] ?? '';
+    log('Selected bank code: $selectedBankCode');
+
+    // Optional: create order on backend
+    String? orderId;
+    try {
+      orderId = await _razorpayService.createOrder(amount: amountInPaise);
+    } catch (_) {}
+
+    await _razorpayService.submitNetbankingPayment(
       amount: amountInPaise,
       contact: _userContact,
       email: _userEmail,
+      orderId: orderId,
+      bankCode: selectedBankCode,
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
     );
@@ -411,28 +534,38 @@ class PaymentController extends GetxController {
 
     isProcessingPayment.value = false;
 
-    // TODO: Verify payment on backend
-    // final verified = await _razorpayService.verifyPayment(
-    //   orderId: response['razorpay_order_id'] ?? '',
-    //   paymentId: response['razorpay_payment_id'] ?? '',
-    //   signature: response['razorpay_signature'] ?? '',
-    // );
+    // Verify payment on backend; if invalid, show error
+    Future<void>(() async {
+      final verified = await _razorpayService.verifyPayment(
+        orderId: (response['razorpay_order_id'] ?? '').toString(),
+        paymentId: (response['razorpay_payment_id'] ?? '').toString(),
+        signature: (response['razorpay_signature'] ?? '').toString(),
+      );
 
-    // For now, assume payment is verified
-    Get.back(
-      result: {
-        'success': true,
-        'method': selectedPaymentMethod.value?.name ?? 'Razorpay',
-        'paymentId': response['razorpay_payment_id'],
-        'orderId': response['razorpay_order_id'],
-      },
-    );
+      if (!verified) {
+        SnackBarUtils.showSimple(
+          title: 'Verification Failed',
+          message: 'Payment signature verification failed. Please contact support.',
+          color: Colors.red,
+        );
+        return;
+      }
 
-    Get.snackbar(
-      'Payment Successful',
-      'Your payment has been processed successfully!',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+      Get.back(
+        result: {
+          'success': true,
+          'method': selectedPaymentMethod.value?.name ?? 'Razorpay',
+          'paymentId': response['razorpay_payment_id'],
+          'orderId': response['razorpay_order_id'],
+        },
+      );
+
+      SnackBarUtils.showSimple(
+        title: 'Payment Successful',
+        message: 'Your payment has been processed successfully!',
+        color: Colors.green,
+      );
+    });
   }
 
   // Handle Razorpay payment error - Custom UI returns Map
@@ -500,7 +633,11 @@ class PaymentController extends GetxController {
           'Payment cancelled or failed. Please try again.';
     }
 
-    Get.snackbar('Payment Failed', errorMessage, snackPosition: SnackPosition.BOTTOM);
+    SnackBarUtils.showSimple(
+      title: 'Payment Failed',
+      message: errorMessage,
+      color: Colors.red,
+    );
   }
 
   @override
@@ -511,12 +648,85 @@ class PaymentController extends GetxController {
 
   // Handle add new UPI ID
   void addNewUpiId() {
-    // Note: Custom UPI ID entry would need to be submitted to Razorpay gateway
-    // For now, let Razorpay handle UPI options
-    Get.snackbar(
-      'UPI Payment',
-      'Click Continue to see all available UPI apps on your device',
-      snackPosition: SnackPosition.BOTTOM,
+    final textController = TextEditingController();
+
+    Get.dialog(
+      AlertDialog(
+        title: const Text('Enter UPI ID'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: textController,
+              decoration: const InputDecoration(
+                hintText: 'yourname@upi',
+                labelText: 'UPI ID',
+                border: OutlineInputBorder(),
+              ),
+              autofocus: true,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              final vpa = textController.text.trim();
+              if (vpa.isNotEmpty) {
+                _handleNewUpiId(vpa);
+                Get.back();
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _handleNewUpiId(String vpa) {
+    if (!_storageService.isValidUpiId(vpa)) {
+      SnackBarUtils.showSimple(
+        title: 'Invalid UPI ID',
+        message: 'Please enter a valid UPI ID (e.g., yourname@upi)',
+        color: Colors.red,
+      );
+      return;
+    }
+
+    _storageService.saveUpiId(vpa);
+    _loadRecentUpiIds();
+    SnackBarUtils.showSimple(
+      title: 'Success',
+      message: 'UPI ID saved successfully',
+      color: Colors.green,
+    );
+  }
+
+  // Select a saved UPI ID for payment
+  void selectUpiId(String vpa) {
+    // This will be used when user selects a saved UPI ID
+    selectedPaymentMethod.value = PaymentMethod(
+      id: vpa,
+      name: vpa,
+      type: PaymentMethodType.upi,
+    );
+  }
+
+  // Remove a saved UPI ID
+  Future<void> removeUpiId(String vpa) async {
+    await _storageService.removeUpiId(vpa);
+    await _loadRecentUpiIds();
+
+    // Clear selection if the removed ID was selected
+    if (selectedPaymentMethod.value?.id == vpa) {
+      selectedPaymentMethod.value = null;
+    }
+
+    SnackBarUtils.showSimple(
+      title: 'Removed',
+      message: 'UPI ID removed successfully',
+      color: Colors.green,
     );
   }
 }

@@ -63,7 +63,6 @@ dependencies:
 
   flutter_expandable_fab: ^2.5.2
   razorpay_flutter_customui: ^1.4.2
-  flutter_upi_india: ^1.0.1
 
 dev_dependencies:
   flutter_test:
