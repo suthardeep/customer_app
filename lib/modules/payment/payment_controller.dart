@@ -8,7 +8,7 @@ import 'dart:developer';
 import 'dart:typed_data';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 
-enum PaymentMethodType { aavakCoins, upi, wallet, netbanking, payOnDelivery }
+enum PaymentMethodType { aavakCoins, upi, wallet, netbanking, card, payOnDelivery }
 
 class PaymentMethod {
   final String id;
@@ -45,8 +45,10 @@ class PaymentController extends GetxController {
   // Enabled payment methods
   final enabledWallets = <String>[].obs;
   final enabledBanks = <Map<String, String>>[].obs;
+  final enabledCards = <String, bool>{}.obs;
   final hasWalletEnabled = false.obs;
   final hasNetbankingEnabled = false.obs;
+  final hasCardEnabled = false.obs;
 
   // Loading state
   final isProcessingPayment = false.obs;
@@ -59,6 +61,9 @@ class PaymentController extends GetxController {
   final RxList<String> recentUpiIds = <String>[].obs;
   final RxBool isLoadingUpiApps = false.obs;
   final RxMap<String, Uint8List> appIconCache = <String, Uint8List>{}.obs;
+
+  // Text controllers
+  final newUpiIdController = TextEditingController();
 
   // User details - These should come from user profile/session
   // For now using placeholder values
@@ -104,6 +109,11 @@ class PaymentController extends GetxController {
       enabledBanks.value = banks;
       hasNetbankingEnabled.value = banks.isNotEmpty;
       log('Enabled banks: ${banks.length}');
+
+      final cards = await _razorpayService.getEnabledCards();
+      enabledCards.value = cards;
+      hasCardEnabled.value = cards.values.any((enabled) => enabled);
+      log('Enabled card networks: ${cards.keys.where((k) => cards[k] == true).toList()}');
     } catch (e) {
       log('Error loading enabled payment methods: $e');
     }
@@ -267,6 +277,11 @@ class PaymentController extends GetxController {
         case PaymentMethodType.netbanking:
           // Opens Razorpay - callbacks will handle success/failure
           await _processNetbankingPayment();
+          break;
+
+        case PaymentMethodType.card:
+          // Opens Razorpay - callbacks will handle success/failure
+          await _processCardPayment();
           break;
 
         case PaymentMethodType.payOnDelivery:
@@ -473,6 +488,39 @@ class PaymentController extends GetxController {
     );
   }
 
+  // Process card payment via Razorpay (using Razorpay's UI)
+  Future<void> _processCardPayment() async {
+    log('🔵 Processing card payment via Razorpay UI');
+
+    final amountInPaise = totalAmount.value * 100;
+
+    // Create order on backend
+    final orderId = await _razorpayService.createOrder(
+      amount: amountInPaise,
+      notes: {'type': 'card_payment'},
+    );
+
+    if (orderId == null) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to create order. Please try again.',
+        color: Colors.red,
+      );
+      return;
+    }
+
+    // Use Razorpay's generic payment method which will show their card UI
+    await _razorpayService.submitPayment(
+      amount: amountInPaise,
+      contact: _userContact,
+      email: _userEmail,
+      orderId: orderId,
+      onSuccess: _handleRazorpaySuccess,
+      onError: _handleRazorpayError,
+    );
+  }
+
   // Process netbanking payment via Razorpay
   Future<void> _processNetbankingPayment() async {
     log('Processing netbanking payment');
@@ -640,12 +688,6 @@ class PaymentController extends GetxController {
     );
   }
 
-  @override
-  void onClose() {
-    _razorpayService.dispose();
-    super.onClose();
-  }
-
   // Handle add new UPI ID
   void addNewUpiId() {
     final textController = TextEditingController();
@@ -728,5 +770,12 @@ class PaymentController extends GetxController {
       message: 'UPI ID removed successfully',
       color: Colors.green,
     );
+  }
+
+  @override
+  void onClose() {
+    newUpiIdController.dispose();
+    _razorpayService.dispose();
+    super.onClose();
   }
 }

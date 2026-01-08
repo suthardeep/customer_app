@@ -128,6 +128,30 @@ class RazorpayService {
     return banks;
   }
 
+  /// Get enabled card networks from payment methods
+  Future<Map<String, bool>> getEnabledCards() async {
+    final methods = await getPaymentMethods();
+    final Map<String, bool> enabledNetworks = {};
+
+    // Check multiple possible card-related keys
+    final keysToCheck = ['card', 'debit_card', 'credit_card', 'card_networks'];
+
+    for (final key in keysToCheck) {
+      final cardData = methods[key];
+      if (cardData is bool && cardData == true) {
+        enabledNetworks[key] = true;
+        log('$key is enabled');
+      } else if (cardData is Map) {
+        cardData.forEach((network, value) {
+          enabledNetworks[network.toString()] = value == true;
+        });
+      }
+    }
+
+    log('Card networks from Razorpay: ${enabledNetworks.keys.toList()}');
+    return enabledNetworks;
+  }
+
   /// Submit wallet payment specifying wallet name (e.g., 'paytm', 'mobikwik')
   Future<void> submitWalletPayment({
     required int amount,
@@ -283,6 +307,53 @@ class RazorpayService {
       SnackBarUtils.showSimple(
         title: 'Error',
         message: 'Failed to process UPI payment: $e',
+        color: Colors.red,
+      );
+    }
+  }
+
+  /// Submit card payment
+  Future<void> submitCardPayment({
+    required int amount,
+    required String contact,
+    String? email,
+    String? orderId,
+    required String cardNumber,
+    required String cardExpiry, // Format: MM/YY
+    required String cardCvv,
+    required String cardholderName,
+    required Function(Map<String, dynamic>) onSuccess,
+    required Function(Map<String, dynamic>) onError,
+  }) async {
+    if (!_isInitialized) initialize();
+
+    _onPaymentSuccess = onSuccess;
+    _onPaymentError = onError;
+
+    final options = {
+      'key': _getRazorpayKey(),
+      'amount': amount,
+      'currency': 'INR',
+      'contact': contact,
+      'method': 'card',
+      'card[number]': cardNumber.replaceAll(' ', ''),
+      'card[expiry]': cardExpiry,
+      'card[cvv]': cardCvv,
+      'card[name]': cardholderName,
+    };
+
+    if (email != null && email.isNotEmpty) options['email'] = email;
+    if (orderId != null && orderId.isNotEmpty) options['order_id'] = orderId;
+
+    log('Card payment options: $options');
+    try {
+      _razorpay.submit(options);
+      log('Razorpay card payment submitted');
+    } catch (e) {
+      log('Error submitting card payment: $e');
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to process card payment: $e',
         color: Colors.red,
       );
     }

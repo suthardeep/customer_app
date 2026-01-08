@@ -237,6 +237,8 @@ class PaymentSelectionScreen extends GetView<PaymentController> {
               ),
             ),
           ),
+        // Card - only show if enabled
+        if (controller.hasCardEnabled.value) _buildCardPaymentOption(),
         _buildPaymentOption(
           icon: Icons.local_shipping_outlined,
           title: 'Pay on Delivery',
@@ -393,6 +395,84 @@ class PaymentSelectionScreen extends GetView<PaymentController> {
     }
 
     return _getFallbackIcon(packageName, appName);
+  }
+
+  /// Build card payment option (uses Razorpay's UI for card input)
+  Widget _buildCardPaymentOption() {
+    final isSelected =
+        controller.selectedPaymentMethod.value?.type == PaymentMethodType.card;
+
+    return InkWell(
+      onTap: () => controller.selectPaymentMethod(
+        PaymentMethod(
+          id: 'card',
+          name: 'Credit/Debit Card',
+          type: PaymentMethodType.card,
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.borderEE, width: 1)),
+        ),
+        child: Row(
+          children: [
+            // Icon
+            const Icon(Icons.credit_card, size: 24, color: AppColors.deepTeal),
+            const SizedBox(width: 12),
+
+            // Title with hint
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Credit/Debit Card',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.lightText,
+                    ),
+                  ),
+                  if (isSelected)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline,
+                            size: 12,
+                            color: AppColors.grey51,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Card details will be entered securely',
+                            style: TextStyle(fontSize: 11, color: AppColors.grey51),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // Radio button
+            Radio<bool>(
+              value: true,
+              groupValue: isSelected ? true : false,
+              onChanged: (_) => controller.selectPaymentMethod(
+                PaymentMethod(
+                  id: 'card',
+                  name: 'Credit/Debit Card',
+                  type: PaymentMethodType.card,
+                ),
+              ),
+              activeColor: AppColors.seeAllBlue,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _getFallbackIcon(String packageName, String appName) {
