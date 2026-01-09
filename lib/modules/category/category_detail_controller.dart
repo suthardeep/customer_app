@@ -1,20 +1,114 @@
 import 'package:aavak_egs/data/mock_categories.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-// categories are sourced from CatalogService
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/models/subcategory.dart';
 import 'package:aavak_egs/services/catalog_service.dart';
+import 'package:aavak_egs/services/api/category_api_service.dart';
+import 'package:aavak_egs/models/category_tree_model.dart';
+import 'package:aavak_egs/api/enums.dart';
 
 class CategoryDetailController extends GetxController {
+  // UI display categories (simple model for left rail)
   RxList<Category> categories = <Category>[].obs;
+
+  // Full API category tree data with children
+  final RxList<CategoryTree> categoryTreeData = <CategoryTree>[].obs;
+
   final RxInt selectedCategoryIndex = 0.obs;
   final RxInt selectedSubCategoryIndex = 0.obs;
+
+  // Pagination state
+  final RxBool isLoadingCategories = false.obs;
+  final RxBool hasMoreCategories = true.obs;
+  int currentCategoryPage = 1;
+  final int categoryPageSize = 20;
 
   @override
   void onInit() {
     super.onInit();
-    // Load canonical categories from CatalogService
+    loadInitialCategories();
+  }
+
+  /// Load initial categories from API
+  Future<void> loadInitialCategories() async {
+    isLoadingCategories.value = true;
+    currentCategoryPage = 1;
+
+    try {
+      final response = await CategoryApiService.instance.fetchCategoriesList(
+        page: currentCategoryPage,
+        pageSize: categoryPageSize,
+      );
+
+      if (response.status == ApiStatus.success) {
+        categoryTreeData.value = response.data;
+
+        // Convert to simple Category model for left rail display
+        categories.value = response.data
+            .map((c) => Category(name: c.name, imageUrl: c.image ?? ''))
+            .toList();
+
+        // Update pagination state
+        if (response.paginationMeta != null) {
+          hasMoreCategories.value = response.paginationMeta!.hasNextPage;
+        }
+
+        // Handle initial selection
+        final args = Get.arguments as Map<String, dynamic>?;
+        final idx = args != null && args['index'] is int ? args['index'] as int : 0;
+        selectedCategoryIndex.value = (idx >= 0 && idx < categories.length) ? idx : 0;
+
+        // Load subcategories for selected category
+        _loadSubcategoriesForSelected();
+      }
+    } catch (e) {
+      debugPrint('Error loading categories: $e');
+      // Fallback to mock data if API fails
+      _loadMockCategories();
+    } finally {
+      isLoadingCategories.value = false;
+    }
+  }
+
+  /// Load more categories (pagination)
+  Future<void> loadMoreCategories() async {
+    if (isLoadingCategories.value || !hasMoreCategories.value) return;
+
+    isLoadingCategories.value = true;
+    currentCategoryPage++;
+
+    try {
+      final response = await CategoryApiService.instance.fetchCategoriesList(
+        page: currentCategoryPage,
+        pageSize: categoryPageSize,
+      );
+
+      if (response.status == ApiStatus.success) {
+        // Append new categories
+        categoryTreeData.addAll(response.data);
+
+        categories.addAll(
+          response.data
+              .map((c) => Category(name: c.name, imageUrl: c.image ?? ''))
+              .toList(),
+        );
+
+        // Update pagination state
+        if (response.paginationMeta != null) {
+          hasMoreCategories.value = response.paginationMeta!.hasNextPage;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading more categories: $e');
+      currentCategoryPage--; // Revert page on error
+    } finally {
+      isLoadingCategories.value = false;
+    }
+  }
+
+  /// Fallback to mock data if API fails
+  void _loadMockCategories() {
     final catalogCats = CatalogService.instance.getCategories();
     categories.value = catalogCats
         .map((c) => Category(name: c.name, imageUrl: c.imageUrl))
@@ -31,45 +125,98 @@ class CategoryDetailController extends GetxController {
           .map((s) => SubCategory(id: s.id, name: s.name, imageUrl: s.imageUrl))
           .toList(),
     );
-    // mark first subcategory selected by default
+
     if (subCategories.isNotEmpty) {
       for (var i = 0; i < subCategories.length; i++) {
         subCategories[i].isSelected.value = i == selectedSubCategoryIndex.value;
       }
     }
-    Future.delayed(Duration(milliseconds: 300), () {
-      final val = GlobalObjectKey(currentCategory.name).currentContext;
-      if (val != null) {
-        Scrollable.ensureVisible(
-          val,
-          duration: Duration(milliseconds: 300),
-          alignment: 0.5,
-        );
-      }
-    });
   }
 
-  Category get currentCategory => categories[selectedCategoryIndex.value];
+  /// Load subcategories for currently selected category
+  void _loadSubcategoriesForSelected() {
+    if (categoryTreeData.isEmpty) return;
 
-  void selectCategoryByIndex(int index) {
-    if (index >= 0 && index < categories.length) {
-      final catalogCats = CatalogService.instance.getCategories();
-      selectedCategoryIndex.value = index;
-      selectedSubCategoryIndex.value = 0;
-      // update subcategories for newly selected category (must exist)
-      final selectedCat = catalogCats[selectedCategoryIndex.value];
+    if (selectedCategoryIndex.value < categoryTreeData.length) {
+      final selectedCat = categoryTreeData[selectedCategoryIndex.value];
+
+      // Get direct children as subcategories
       subCategories.assignAll(
-        selectedCat.subcategories
-            .map((s) => SubCategory(id: s.id, name: s.name, imageUrl: s.imageUrl))
+        selectedCat.children
+            .map(
+              (child) =>
+                  SubCategory(id: child.id, name: child.name, imageUrl: child.image),
+            )
             .toList(),
       );
-      // mark selection
+
+      // Mark first subcategory selected by default
+      selectedSubCategoryIndex.value = 0;
       for (var i = 0; i < subCategories.length; i++) {
         subCategories[i].isSelected.value = i == selectedSubCategoryIndex.value;
       }
-      // Ensure the newly selected category is visible in the left rail
+    }
+  }
+
+  Category? get currentCategory =>
+      categories.isNotEmpty ? categories[selectedCategoryIndex.value] : null;
+
+  /// Unique key for category widgets to avoid duplicate GlobalKeys
+  String categoryKey(int index) {
+    if (index < 0 || index >= categories.length) return '';
+
+    if (categoryTreeData.isNotEmpty && index < categoryTreeData.length) {
+      return 'category-${categoryTreeData[index].id}';
+    }
+
+    return 'category-$index-${categories[index].name}';
+  }
+
+  String get selectedCategoryKey =>
+      categories.isNotEmpty ? categoryKey(selectedCategoryIndex.value) : '';
+
+  void selectCategoryByIndex(int index) {
+    if (index < 0 || index >= categories.length) return;
+
+    selectedCategoryIndex.value = index;
+    selectedSubCategoryIndex.value = 0;
+
+    // Check if we have API data
+    if (categoryTreeData.isNotEmpty && index < categoryTreeData.length) {
+      // Use API data
+      final selectedCat = categoryTreeData[index];
+      subCategories.assignAll(
+        selectedCat.children
+            .map(
+              (child) =>
+                  SubCategory(id: child.id, name: child.name, imageUrl: child.image),
+            )
+            .toList(),
+      );
+    } else {
+      // Fallback to mock data
+      final catalogCats = CatalogService.instance.getCategories();
+      if (index < catalogCats.length) {
+        final selectedCat = catalogCats[index];
+        subCategories.assignAll(
+          selectedCat.subcategories
+              .map((s) => SubCategory(id: s.id, name: s.name, imageUrl: s.imageUrl))
+              .toList(),
+        );
+      }
+    }
+
+    // mark selection
+    for (var i = 0; i < subCategories.length; i++) {
+      subCategories[i].isSelected.value = i == selectedSubCategoryIndex.value;
+    }
+
+    // Ensure the newly selected category is visible in the left rail
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 50), () {
-        final ctx = GlobalObjectKey(currentCategory.name).currentContext;
+        final key = selectedCategoryKey;
+        if (key.isEmpty) return;
+        final ctx = GlobalObjectKey(key).currentContext;
         if (ctx != null) {
           Scrollable.ensureVisible(
             ctx,
@@ -78,43 +225,50 @@ class CategoryDetailController extends GetxController {
           );
         }
       });
-    }
+    });
   }
 
   void openSubCategory(int index) {
     // Validate
-    if (index < 0) return;
+    if (index < 0 || index >= subCategories.length) return;
     selectedSubCategoryIndex.value = index;
 
-    final catalogCats = CatalogService.instance.getCategories();
-    final selectedCat = catalogCats[selectedCategoryIndex.value];
-    if (index >= selectedCat.subcategories.length) return;
+    // Get subcategory data
+    final selectedSubCat = subCategories[index];
 
-    final sub = selectedCat.subcategories[index];
-    final productsToPass = CatalogService.instance.getProductsForSubcategoryId(sub.id);
-    final subsToPass = selectedCat.subcategories
-        .map((s) => SubCategory(id: s.id, name: s.name, imageUrl: s.imageUrl))
-        .toList();
+    // For now, try to get products from mock data if available
+    // TODO: Update this to fetch products from API when product API is available
+    final productsToPass = CatalogService.instance.getProductsForSubcategoryId(
+      selectedSubCat.id,
+    );
 
     // update selection flags
     for (var i = 0; i < subCategories.length; i++) {
       subCategories[i].isSelected.value = i == index;
     }
 
-    final selectedTitle = subsToPass[index].name;
+    final selectedTitle = selectedSubCat.name;
+
+    // Get the current category ID to pass for API calls
+    String? catId;
+    if (categoryTreeData.isNotEmpty &&
+        selectedCategoryIndex.value < categoryTreeData.length) {
+      catId = categoryTreeData[selectedCategoryIndex.value].id;
+    }
 
     Get.toNamed(
       RouterUtils.subCategoryDetail,
       arguments: {
         'title': selectedTitle,
         'products': productsToPass,
-        'subCategories': subsToPass,
+        'subCategories': subCategories.toList(),
         'selectedIndex': index,
+        'categoryId': catId,
       },
     );
   }
 
-  // subcategories for the selected category (must be populated from CatalogService)
+  // subcategories for the selected category (populated from API or mock data)
   RxList<SubCategory> subCategories = <SubCategory>[].obs;
 
   // // Map subcategory name -> list of Product (uses existing Product model from mock_products)

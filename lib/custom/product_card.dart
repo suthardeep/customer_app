@@ -259,7 +259,7 @@ class ProductCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
           ],
-          if (product.isLimitedEdition) ...[
+          if (product.tags.contains('limited')) ...[
             Text(
               'Limited Edition',
               style: const TextStyle(

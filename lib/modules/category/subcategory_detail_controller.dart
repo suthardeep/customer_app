@@ -5,6 +5,8 @@ import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/subcategory.dart';
 
 import 'package:aavak_egs/services/catalog_service.dart';
+import 'package:aavak_egs/services/api/product_api_service.dart';
+import 'package:aavak_egs/api/enums.dart';
 
 class SubCategoryDetailController extends GetxController {
   final RxString title = ''.obs;
@@ -13,6 +15,10 @@ class SubCategoryDetailController extends GetxController {
   final RxMap<String, dynamic> appliedFilters = <String, dynamic>{}.obs;
   final RxList<SubCategory> subCategories = <SubCategory>[].obs;
   final RxInt selectedIndex = 0.obs;
+  final RxBool isLoadingProducts = false.obs;
+  String? categoryId;
+
+  final ScrollController leftRailScrollController = ScrollController();
 
   @override
   void onReady() {
@@ -21,6 +27,12 @@ class SubCategoryDetailController extends GetxController {
     title.value = args != null && args['title'] is String
         ? args['title'] as String
         : 'Products';
+
+    // Extract categoryId if provided
+    if (args != null && args['categoryId'] is String) {
+      categoryId = args['categoryId'] as String;
+    }
+
     final incoming = args != null && args['products'] is List<Product>
         ? (args['products'] as List<Product>)
         : <Product>[];
@@ -61,21 +73,86 @@ class SubCategoryDetailController extends GetxController {
       }
     }
 
-    // No fallback: products should be provided by caller. If none provided, lists remain empty.
-    // Ensure selected subcategory is visible in left rail
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
-        final key = GlobalObjectKey(subCategories[selectedIndex.value].id);
-        final ctx = key.currentContext;
-        if (ctx != null) {
-          Scrollable.ensureVisible(
-            ctx,
-            duration: const Duration(milliseconds: 300),
-            alignment: 0.5,
-          );
+    // Load products from API if categoryId is available
+    if (categoryId != null) {
+      _loadProducts();
+    } else if (allProducts.isEmpty) {
+      // Fallback: try to load from catalog service
+      try {
+        if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
+          final subId = subCategories[selectedIndex.value].id;
+          final svcProducts = CatalogService.instance.getProductsForSubcategoryId(subId);
+          allProducts.assignAll(svcProducts);
+          products.assignAll(allProducts);
         }
+      } catch (_) {}
+    }
+
+    // Scroll to selected subcategory in left rail
+    if (selectedIndex.value > 0 && subCategories.length > 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToSelected();
+      });
+    }
+  }
+
+  void _scrollToSelected() {
+    if (!leftRailScrollController.hasClients) return;
+    final itemHeight = 96.0; // 80 size + 16 padding
+    final offset = selectedIndex.value * itemHeight;
+    final maxScroll = leftRailScrollController.position.maxScrollExtent;
+    final targetOffset = offset.clamp(0.0, maxScroll);
+
+    leftRailScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
+  void onClose() {
+    leftRailScrollController.dispose();
+    super.onClose();
+  }
+
+  /// Generate unique key for subcategory widgets
+  String subcategoryKey(int index) {
+    if (index < 0 || index >= subCategories.length) return '';
+    final sub = subCategories[index];
+    return 'subcategory-${sub.id}-$index';
+  }
+
+  /// Load products from API
+  Future<void> _loadProducts() async {
+    if (categoryId == null) return;
+
+    try {
+      isLoadingProducts.value = true;
+      final response = await ProductApiService.instance.fetchProductsList(
+        categoryId: categoryId,
+        page: 1,
+        pageSize: 50,
+      );
+
+      if (response.status == ApiStatus.success) {
+        allProducts.assignAll(response.data.data);
+        products.assignAll(allProducts);
       }
-    });
+    } catch (e) {
+      debugPrint('Error loading products: $e');
+      // Fallback to catalog service if available
+      try {
+        if (selectedIndex.value >= 0 && selectedIndex.value < subCategories.length) {
+          final subId = subCategories[selectedIndex.value].id;
+          final svcProducts = CatalogService.instance.getProductsForSubcategoryId(subId);
+          allProducts.assignAll(svcProducts);
+          products.assignAll(allProducts);
+        }
+      } catch (_) {}
+    } finally {
+      isLoadingProducts.value = false;
+    }
   }
 
   /// Select a subcategory from the left rail and update displayed products/title
@@ -83,26 +160,12 @@ class SubCategoryDetailController extends GetxController {
     if (idx < 0 || idx >= subCategories.length) return;
     selectedIndex.value = idx;
     title.value = subCategories[idx].name;
-    // Ensure the selected subcategory is visible in the left rail
-    Future.delayed(const Duration(milliseconds: 50), () {
-      final key = GlobalObjectKey(subCategories[selectedIndex.value].id);
-      final ctx = key.currentContext;
-      if (ctx != null) {
-        Scrollable.ensureVisible(
-          ctx,
-          duration: const Duration(milliseconds: 300),
-          alignment: 0.5,
-        );
-      }
-    });
-    // In a real app: load products for this subcategory. For demo, keep same list.
-    // Try to load products for this subcategory from CatalogService
-    try {
-      final subId = subCategories[selectedIndex.value].id;
-      final svcProducts = CatalogService.instance.getProductsForSubcategoryId(subId);
-      allProducts.assignAll(svcProducts);
-      products.assignAll(allProducts);
-    } catch (_) {}
+
+    // Scroll to selected item
+    Future.delayed(const Duration(milliseconds: 50), _scrollToSelected);
+
+    // Load products for the selected subcategory
+    _loadProducts();
   }
 
   void applyFilters(Map<String, dynamic> filters) {

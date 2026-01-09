@@ -25,7 +25,7 @@ class SearchScreenController extends GetxController {
     super.onInit();
     // seed with sample data
     recentlyViewed.assignAll(mockProducts.take(6).toList());
-    trending.assignAll(mockProducts.where((p) => p.trending == true).toList());
+    trending.assignAll(mockProducts.where((p) => p.tags.contains('trending')).toList());
   }
 
   void clearRecentSearches() => recentSearches.clear();

@@ -1,5 +1,8 @@
 // Add your model imports here
 // import 'package:aavak_egs/models/user_model.dart';
+import 'package:aavak_egs/models/category_tree_model.dart';
+import 'package:aavak_egs/models/product_model.dart';
+import 'package:aavak_egs/services/api/product_api_service.dart';
 
 class ApiConst {
   ApiConst._();
@@ -24,6 +27,16 @@ class ApiConst {
     // Add your model decoders here
     // UserModel: (json) => UserModel.fromApiResponse(json),
     // List<UserModel>: (json) => (json as List<dynamic>).map((e) => UserModel.fromJson(e)).toList(),
+    CategoryTree: (json) => CategoryTree.fromJson(json),
+    List<CategoryTree>: (json) => (json as List<dynamic>)
+        .map((e) => CategoryTree.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    CategoryTreeResponse: (json) => CategoryTreeResponse.fromJson(json),
+    Product: (json) => Product.fromJson(json),
+    List<Product>: (json) => (json as List<dynamic>)
+        .map((e) => Product.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    ProductListResponse: (json) => ProductListResponse.fromJson(json),
   };
 
   /// ++++++++++++++++++++++ Auth Endpoints +++++++++++++++++++++++
@@ -36,6 +49,13 @@ class ApiConst {
   static const String getProfile = "customer/profile";
   static const String updateProfile = "customer/profile";
   static const String crossAppLogin = "auth/cross-app-login";
+
+  /// ++++++++++++++++++++++ Categories Endpoints +++++++++++++++++++++++
+  static const String categoriesTree = "categories/public/tree";
+
+  /// ++++++++++++++++++++++ Products Endpoints +++++++++++++++++++++++
+  static const String products = "products";
+  static const String productsList = "products/public/list";
 
   // Add your API endpoints here
   // static const String getUserDetails = "user/details";

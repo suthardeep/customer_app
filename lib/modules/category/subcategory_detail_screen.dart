@@ -48,21 +48,22 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
               ),
               child: Obx(
                 () => ListView.builder(
+                  controller: controller.leftRailScrollController,
                   itemCount: controller.subCategories.length,
                   itemBuilder: (context, index) {
                     final sub = controller.subCategories[index];
-                    return Obx(
-                      () => CategoryCard(
-                        key: GlobalObjectKey(sub.id),
-                        title: sub.name,
-                        imageUrl: sub.imageUrl,
-                        icon: null,
-                        size: 80,
-                        isSelected: controller.selectedIndex.value == index,
-                        onlyShowTopBorder: true,
-                        onTap: () => controller.selectSubCategory(index),
-                      ).paddingAll(8),
-                    );
+                    final keyStr = controller.subcategoryKey(index);
+                    final isSelected = controller.selectedIndex.value == index;
+                    return CategoryCard(
+                      key: keyStr.isNotEmpty ? ValueKey(keyStr) : ValueKey('sub-$index'),
+                      title: sub.name,
+                      imageUrl: sub.imageUrl,
+                      icon: null,
+                      size: 80,
+                      isSelected: isSelected,
+                      onlyShowTopBorder: true,
+                      onTap: () => controller.selectSubCategory(index),
+                    ).paddingAll(8);
                   },
                 ),
               ),
@@ -89,7 +90,25 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
                     const SizedBox(height: 8),
                     // Products grid
                     Obx(() {
+                      if (controller.isLoadingProducts.value &&
+                          controller.products.isEmpty) {
+                        return const _ProductGridShimmer();
+                      }
+
                       final products = controller.products;
+
+                      if (products.isEmpty) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(32.0),
+                            child: Text(
+                              'No products found',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                        );
+                      }
+
                       return GridView.builder(
                         shrinkWrap: true,
                         physics: NeverScrollableScrollPhysics(),
@@ -112,6 +131,98 @@ class SubCategoryDetailScreen extends GetView<SubCategoryDetailController> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ProductGridShimmer extends StatelessWidget {
+  const _ProductGridShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.7,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+      ),
+      itemCount: 8,
+      itemBuilder: (context, index) => const _ShimmerBox(borderRadius: 12, height: 350),
+    );
+  }
+}
+
+class _ShimmerBox extends StatelessWidget {
+  const _ShimmerBox({this.height, this.borderRadius = 8});
+
+  final double? height;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Shimmer(
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(borderRadius),
+          color: Colors.grey.shade300,
+        ),
+      ),
+    );
+  }
+}
+
+class _Shimmer extends StatefulWidget {
+  const _Shimmer({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<_Shimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (rect) {
+            final shimmerWidth = rect.width * 0.5;
+            final dx = (rect.width + shimmerWidth) * _controller.value - shimmerWidth;
+
+            return LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Colors.grey.shade300, Colors.grey.shade100, Colors.grey.shade300],
+              stops: const [0.1, 0.5, 0.9],
+            ).createShader(Rect.fromLTWH(dx, 0, shimmerWidth, rect.height));
+          },
+          child: widget.child,
+        );
+      },
     );
   }
 }

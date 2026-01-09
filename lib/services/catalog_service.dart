@@ -3,6 +3,8 @@ import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/catalog_models.dart';
 
+/// Service for mock catalog data (products, reviews, etc.)
+/// For API-based categories, use CategoryApiService instead
 class CatalogService {
   CatalogService._();
   static final CatalogService instance = CatalogService._();
@@ -43,14 +45,17 @@ class CatalogService {
   }
 
   List<Product> getFeaturedProducts() {
-    return mockProducts.where((p) => p.featured).toList();
+    // TODO: Implement when product API is available
+    return mockProducts.where((p) => p.tags.contains('featured')).toList();
   }
 
   List<Product> getTrendingProducts() {
-    return mockProducts.where((p) => p.trending).toList();
+    // TODO: Implement when product API is available
+    return mockProducts.where((p) => p.tags.contains('trending')).toList();
   }
 
   List<Product> getLimitedEditionProducts() {
-    return mockProducts.where((p) => p.isLimitedEdition).toList();
+    // TODO: Implement when product API is available
+    return [];
   }
 }
