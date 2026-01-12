@@ -5,6 +5,7 @@ import 'package:aavak_egs/api/api_res.dart';
 import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/product_filters_model.dart';
+import 'package:aavak_egs/models/autocomplete_suggestion.dart';
 
 /// Response model for product listing API
 class ProductListResponse {
@@ -12,12 +13,18 @@ class ProductListResponse {
   final PaginationMeta meta;
   final ProductFilters filters;
 
-  ProductListResponse({required this.data, required this.meta, required this.filters});
+  ProductListResponse({
+    required this.data,
+    required this.meta,
+    required this.filters,
+  });
 
   factory ProductListResponse.fromJson(Map<String, dynamic> json) {
     return ProductListResponse(
       data:
-          (json['data'] as List<dynamic>?)?.map((p) => Product.fromJson(p)).toList() ??
+          (json['data'] as List<dynamic>?)
+              ?.map((p) => Product.fromJson(p))
+              .toList() ??
           [],
       meta: PaginationMeta.fromJson(json['meta'] ?? {}),
       filters: ProductFilters.fromJson(json['filters'] ?? {}),
@@ -44,6 +51,7 @@ class ProductApiService {
   /// - [page]: Current page number (default: 1)
   /// - [pageSize]: Number of items per page (default: 10)
   /// - [categoryId]: Filter by category ID (optional)
+  /// - [search]: Search query string for filtering products (optional)
   /// - [sortByField]: Field to sort by (default: 'createdAt')
   /// - [isAscending]: Sort order (default: false for descending)
   /// - [minPrice]: Filter by minimum price (optional)
@@ -59,6 +67,7 @@ class ProductApiService {
   ///   page: 1,
   ///   pageSize: 20,
   ///   categoryId: '599a7c0b-a3a6-4a07-b900-799ccc3b10f6',
+  ///   search: 'test',
   /// );
   ///
   /// if (response.status == ApiStatus.success) {
@@ -71,6 +80,7 @@ class ProductApiService {
     int page = 1,
     int pageSize = 10,
     String? categoryId,
+    String? search,
     String sortByField = 'createdAt',
     bool isAscending = false,
     double? minPrice,
@@ -86,38 +96,22 @@ class ProductApiService {
         'sortByField': sortByField,
         'isAscending': isAscending.toString(),
         if (categoryId != null) 'categoryId': categoryId,
+        if (search != null && search.isNotEmpty) 'search': search,
         if (minPrice != null) 'minPrice': minPrice.toString(),
         if (maxPrice != null) 'maxPrice': maxPrice.toString(),
-        if (brandIds != null && brandIds.isNotEmpty) 'brandIds': brandIds.join(','),
+        if (brandIds != null && brandIds.isNotEmpty)
+          'brandIds': brandIds.join(','),
         if (tags != null && tags.isNotEmpty) 'tags': tags.join(','),
       };
 
-      // Use Dio directly because the public list API does not wrap data with statusCode
-      final dio = Api.client.dio;
-      final url = ApiConst.baseUrl + ApiConst.productsList;
-      final res = await dio.get(url, queryParameters: queryParams);
-
-      if (res.statusCode == 200) {
-        final body = res.data is Map
-            ? res.data as Map<String, dynamic>
-            : {} as Map<String, dynamic>;
-        final parsed = ProductListResponse.fromJson(body);
-        return ApiRes.copy(
-          status: ApiStatus.success,
-          message: 'Products loaded',
-          d: parsed,
-          paginationMeta: parsed.meta,
-        );
-      }
-
-      return ApiRes.copy(
-        status: ApiStatus.error,
-        message: 'Failed with status ${res.statusCode}',
-        error: ApiError.unknown(
-          title: 'HTTP Error',
-          message: 'Status code: ${res.statusCode}',
-        ),
+      final response = await Api.client.get<ProductListResponse>(
+        endPoint: ApiConst.productsList,
+        queryParams: queryParams,
+        cacheRes: true,
+        directAssign: true,
       );
+
+      return response;
     } catch (e) {
       rethrow;
     }
@@ -154,7 +148,9 @@ class ProductApiService {
   ///   productId: '206452a1-60ec-4259-8029-58cd88b359cd',
   /// );
   /// ```
-  Future<ApiRes<Product>> fetchProductDetails({required String productId}) async {
+  Future<ApiRes<Product>> fetchProductDetails({
+    required String productId,
+  }) async {
     try {
       // Fetch as dynamic to avoid isolate parsing which breaks GetX observables
       final response = await Api.client.get<dynamic>(
@@ -169,10 +165,16 @@ class ProductApiService {
       // Parse on main thread to preserve GetX observables
       if (response.status == ApiStatus.success) {
         try {
-          print('DEBUG Service: Response data type = ${response.data.runtimeType}');
+          print(
+            'DEBUG Service: Response data type = ${response.data.runtimeType}',
+          );
           print('DEBUG Service: Starting JSON parsing...');
-          final product = Product.fromJson(response.data as Map<String, dynamic>);
-          print('DEBUG Service: Parsing successful, product name = ${product.name}');
+          final product = Product.fromJson(
+            response.data as Map<String, dynamic>,
+          );
+          print(
+            'DEBUG Service: Parsing successful, product name = ${product.name}',
+          );
           return ApiRes.copy(
             status: ApiStatus.success,
             message: response.message,
@@ -184,7 +186,10 @@ class ProductApiService {
           return ApiRes.copy(
             status: ApiStatus.error,
             message: 'Failed to parse product: $e',
-            error: ApiError.unknown(title: 'Parse Error', message: e.toString()),
+            error: ApiError.unknown(
+              title: 'Parse Error',
+              message: e.toString(),
+            ),
           );
         }
       }
@@ -243,7 +248,9 @@ class ProductApiService {
   /// ```dart
   /// final response = await ProductApiService.instance.fetchFeaturedProducts();
   /// ```
-  Future<ApiRes<List<Product>>> fetchFeaturedProducts({int pageSize = 10}) async {
+  Future<ApiRes<List<Product>>> fetchFeaturedProducts({
+    int pageSize = 10,
+  }) async {
     try {
       final queryParams = {'pageSize': pageSize.toString(), 'featured': 'true'};
 
@@ -265,7 +272,9 @@ class ProductApiService {
   /// ```dart
   /// final response = await ProductApiService.instance.fetchTrendingProducts();
   /// ```
-  Future<ApiRes<List<Product>>> fetchTrendingProducts({int pageSize = 10}) async {
+  Future<ApiRes<List<Product>>> fetchTrendingProducts({
+    int pageSize = 10,
+  }) async {
     try {
       final queryParams = {'pageSize': pageSize.toString(), 'trending': 'true'};
 
@@ -273,6 +282,33 @@ class ProductApiService {
         endPoint: '${ApiConst.products}/trending',
         queryParams: queryParams,
         cacheRes: true,
+      );
+
+      return response;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Fetch autocomplete suggestions for search
+  ///
+  /// Parameters:
+  /// - [query]: Search query string
+  ///
+  /// Example:
+  /// ```dart
+  /// final response = await ProductApiService.instance.fetchAutocomplete(
+  ///   query: 'test',
+  /// );
+  /// ```
+  Future<ApiRes<AutocompleteResponse>> fetchAutocomplete({
+    required String query,
+  }) async {
+    try {
+      final response = await Api.client.get<AutocompleteResponse>(
+        endPoint: ApiConst.productsAutocomplete,
+        queryParams: {'q': query},
+        cacheRes: false,
       );
 
       return response;

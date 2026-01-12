@@ -120,10 +120,17 @@ class PaymentController extends GetxController {
     // Get payment details from arguments
     final args = Get.arguments as Map<String, dynamic>?;
     if (args != null) {
-      final amount = args['totalAmount'];
-      totalAmount.value = amount is int
-          ? amount.toDouble()
-          : (amount as double? ?? 0.0);
+      // Check if checkout session is already provided (buy-now flow)
+      if (args['checkoutSession'] != null) {
+        checkoutSession = args['checkoutSession'] as CheckoutSessionModel;
+        totalAmount.value = checkoutSession!.amountToPay;
+        log('✅ Using existing checkout session: ${checkoutSession!.id}');
+      } else {
+        final amount = args['totalAmount'];
+        totalAmount.value = amount is int
+            ? amount.toDouble()
+            : (amount as double? ?? 0.0);
+      }
       orderDetails.value = args['orderDetails'];
       aavakCoinsBalance.value = args['aavakCoinsBalance'] ?? 0;
     }
@@ -329,31 +336,37 @@ class PaymentController extends GetxController {
           break;
       }
 
-      // Step 1: Create checkout session
-      LoadingDialog.show(message: 'Creating checkout session...');
-      final checkoutResponse = await OrderApiService.instance.checkoutFromCart(
-        addressId: addressId,
-        paymentMethod: paymentMethodString,
-        // TODO: Add couponCode and coinsToApply if needed
-      );
-      LoadingDialog.hide();
+      // Step 1: Create checkout session (if not already provided from buy-now)
+      if (checkoutSession == null) {
+        LoadingDialog.show(message: 'Creating checkout session...');
+        final checkoutResponse = await OrderApiService.instance
+            .checkoutFromCart(
+              addressId: addressId,
+              paymentMethod: paymentMethodString,
+              // TODO: Add couponCode and coinsToApply if needed
+            );
+        LoadingDialog.hide();
 
-      if (checkoutResponse.status != ApiStatus.success) {
-        isProcessingPayment.value = false;
-        SnackBarUtils.showSimple(
-          title: 'Checkout Failed',
-          message: checkoutResponse.message.isNotEmpty
-              ? checkoutResponse.message
-              : 'Failed to create checkout session',
-          color: Colors.red,
-        );
-        return;
+        if (checkoutResponse.status != ApiStatus.success) {
+          isProcessingPayment.value = false;
+          SnackBarUtils.showSimple(
+            title: 'Checkout Failed',
+            message: checkoutResponse.message.isNotEmpty
+                ? checkoutResponse.message
+                : 'Failed to create checkout session',
+            color: Colors.red,
+          );
+          return;
+        }
+
+        checkoutSession = checkoutResponse.data;
+        log('✅ Checkout session created: ${checkoutSession!.id}');
+      } else {
+        log('✅ Using existing checkout session: ${checkoutSession!.id}');
       }
 
-      checkoutSession = checkoutResponse.data;
       // Update total amount from checkout session (includes taxes, shipping, etc.)
       totalAmount.value = checkoutSession!.amountToPay;
-      log('✅ Checkout session created: ${checkoutSession!.id}');
       log('   Amount to pay: ₹${checkoutSession!.amountToPay}');
 
       // Step 2: Process payment based on method type

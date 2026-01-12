@@ -41,8 +41,40 @@ class CartScreen extends StatelessWidget {
       ),
       body: Obx(() {
         // Show loading indicator while fetching cart
-        if (controller.isLoading.value) {
+        if (controller.isLoading.value && !controller.isBuyNowMode.value) {
           return const Center(child: CircularProgressIndicator());
+        }
+
+        // In buy-now mode, use buy-now items
+        if (controller.isBuyNowMode.value) {
+          final buyNowItems = controller.buyNowItems;
+          if (buyNowItems.isEmpty) {
+            return const Center(child: CustomText(text: 'Your cart is empty'));
+          }
+
+          return ListView(
+            children: [
+              _buildDeliveryHeader(home),
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                itemCount: buyNowItems.length,
+                separatorBuilder: (_, __) =>
+                    const Divider(color: AppColors.borderEE),
+                itemBuilder: (context, index) =>
+                    _buildServerCartItem(buyNowItems[index], controller),
+              ),
+              16.g,
+              _buildApplyCoupon(),
+              16.g,
+              _buildPriceSummary(controller),
+              _buildCoinsBanner(controller),
+            ],
+          );
         }
 
         // Use server cart items if available, otherwise fallback to local cart
@@ -62,9 +94,13 @@ class CartScreen extends StatelessWidget {
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 itemCount: serverItems.length,
-                separatorBuilder: (_, __) => const Divider(color: AppColors.borderEE),
+                separatorBuilder: (_, __) =>
+                    const Divider(color: AppColors.borderEE),
                 itemBuilder: (context, index) =>
                     _buildServerCartItem(serverItems[index], controller),
               )
@@ -73,9 +109,13 @@ class CartScreen extends StatelessWidget {
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 itemCount: localItems.length,
-                separatorBuilder: (_, __) => const Divider(color: AppColors.borderEE),
+                separatorBuilder: (_, __) =>
+                    const Divider(color: AppColors.borderEE),
                 itemBuilder: (context, index) =>
                     _buildCartItem(localItems[index], controller),
               ),
@@ -120,7 +160,9 @@ class CartScreen extends StatelessWidget {
                   4.g,
                   Obx(() {
                     final idx = home.selectedAddressIndex.value;
-                    final addr = home.addresses.isNotEmpty ? home.addresses[idx] : null;
+                    final addr = home.addresses.isNotEmpty
+                        ? home.addresses[idx]
+                        : null;
                     final subline = addr != null
                         ? 'to ${addr.pincode}, ${addr.city}'
                         : 'Select delivery address';
@@ -128,7 +170,10 @@ class CartScreen extends StatelessWidget {
                       subline,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Color(0xff707070)),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xff707070),
+                      ),
                     );
                   }),
                 ],
@@ -174,7 +219,10 @@ class CartScreen extends StatelessWidget {
                         Container(color: AppColors.lightBackground),
                     errorWidget: (context, url, error) => Container(
                       color: AppColors.lightBackground,
-                      child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                      child: Icon(
+                        Icons.image,
+                        color: AppColors.lightTextSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -205,7 +253,10 @@ class CartScreen extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             '${item.quantity.value > 1 ? '${item.quantity.value}x' : ''}1 pcs',
-                            style: const TextStyle(color: AppColors.grayAA, fontSize: 12),
+                            style: const TextStyle(
+                              color: AppColors.grayAA,
+                              fontSize: 12,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Container(
@@ -216,7 +267,9 @@ class CartScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: const Color(0xFFF4E9FD),
                               borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: const Color(0xFF9427E8)),
+                              border: Border.all(
+                                color: const Color(0xFF9427E8),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -267,8 +320,15 @@ class CartScreen extends StatelessWidget {
                           }
                         },
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
-                          child: Icon(Icons.remove, size: 18, color: Colors.white),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 5.0,
+                            vertical: 8.0,
+                          ),
+                          child: Icon(
+                            Icons.remove,
+                            size: 18,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       Obx(
@@ -284,9 +344,13 @@ class CartScreen extends StatelessWidget {
                         ),
                       ),
                       InkWell(
-                        onTap: () => controller.adjustQuantity(item.variantId, 1),
+                        onTap: () =>
+                            controller.adjustQuantity(item.variantId, 1),
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 5.0,
+                            vertical: 8.0,
+                          ),
                           child: Icon(Icons.add, size: 18, color: Colors.white),
                         ),
                       ),
@@ -332,12 +396,18 @@ class CartScreen extends StatelessWidget {
                               Container(color: AppColors.lightBackground),
                           errorWidget: (context, url, error) => Container(
                             color: AppColors.lightBackground,
-                            child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                            child: Icon(
+                              Icons.image,
+                              color: AppColors.lightTextSecondary,
+                            ),
                           ),
                         )
                       : Container(
                           color: AppColors.lightBackground,
-                          child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                          child: Icon(
+                            Icons.image,
+                            color: AppColors.lightTextSecondary,
+                          ),
                         ),
                 ),
               ),
@@ -367,7 +437,10 @@ class CartScreen extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             '${item.quantity > 1 ? '${item.quantity}x' : ''}1 pcs',
-                            style: const TextStyle(color: AppColors.grayAA, fontSize: 12),
+                            style: const TextStyle(
+                              color: AppColors.grayAA,
+                              fontSize: 12,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           // Stock status
@@ -400,7 +473,9 @@ class CartScreen extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF4E9FD),
                                 borderRadius: BorderRadius.circular(5),
-                                border: Border.all(color: const Color(0xFF9427E8)),
+                                border: Border.all(
+                                  color: const Color(0xFF9427E8),
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -456,8 +531,15 @@ class CartScreen extends StatelessWidget {
                               }
                             : null,
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
-                          child: Icon(Icons.remove, size: 18, color: Colors.white),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 5.0,
+                            vertical: 8.0,
+                          ),
+                          child: Icon(
+                            Icons.remove,
+                            size: 18,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       Padding(
@@ -478,7 +560,10 @@ class CartScreen extends StatelessWidget {
                               )
                             : null,
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 5.0,
+                            vertical: 8.0,
+                          ),
                           child: Icon(Icons.add, size: 18, color: Colors.white),
                         ),
                       ),
@@ -554,7 +639,10 @@ class CartScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const CustomText(text: 'Items Total', color: AppColors.black),
+                      const CustomText(
+                        text: 'Items Total',
+                        color: AppColors.black,
+                      ),
                       CustomText(text: '₹${itemsTotal.toStringAsFixed(2)}'),
                     ],
                   ),
@@ -569,7 +657,8 @@ class CartScreen extends StatelessWidget {
                         color: Color(0xff5E5E5E),
                       ),
                       CustomText(
-                        text: '₹${controller.totalMrp.value.toStringAsFixed(2)}',
+                        text:
+                            '₹${controller.totalMrp.value.toStringAsFixed(2)}',
                       ),
                     ],
                   ),
@@ -579,13 +668,21 @@ class CartScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: const [
-                          CustomText(text: 'All Discount', color: Color(0xff5E5E5E)),
+                          CustomText(
+                            text: 'All Discount',
+                            color: Color(0xff5E5E5E),
+                          ),
                           SizedBox(width: 6),
-                          Icon(Icons.expand_more, size: 16, color: Color(0xff5E5E5E)),
+                          Icon(
+                            Icons.expand_more,
+                            size: 16,
+                            color: Color(0xff5E5E5E),
+                          ),
                         ],
                       ),
                       CustomText(
-                        text: '-₹${controller.totalDiscount.value.toStringAsFixed(2)}',
+                        text:
+                            '-₹${controller.totalDiscount.value.toStringAsFixed(2)}',
                         color: Color(0xff00B24D),
                       ),
                     ],
@@ -613,7 +710,10 @@ class CartScreen extends StatelessWidget {
                         color: Color(0xff5E5E5E),
                       ),
                       controller.deliveryCharges.value == 0
-                          ? const CustomText(text: 'Free', color: Color(0xff00B24D))
+                          ? const CustomText(
+                              text: 'Free',
+                              color: Color(0xff00B24D),
+                            )
                           : CustomText(
                               text:
                                   '₹${controller.deliveryCharges.value.toStringAsFixed(2)}',
@@ -657,7 +757,10 @@ class CartScreen extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(padding: EdgeInsets.only(top: 2.0), child: AavakCoin(size: 20)),
+            const Padding(
+              padding: EdgeInsets.only(top: 2.0),
+              child: AavakCoin(size: 20),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Obx(() {
@@ -675,7 +778,10 @@ class CartScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Your $coins aavak coins unlock exciting discount and future beauty treats!',
-                      style: const TextStyle(color: Color(0xff9427E8), fontSize: 12),
+                      style: const TextStyle(
+                        color: Color(0xff9427E8),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 );
@@ -694,7 +800,8 @@ class CartScreen extends StatelessWidget {
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final count = (constraints.constrainWidth() / (dashWidth + dashSpace)).floor();
+        final count = (constraints.constrainWidth() / (dashWidth + dashSpace))
+            .floor();
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(

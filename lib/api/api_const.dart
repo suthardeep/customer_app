@@ -5,6 +5,7 @@ import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/address_model.dart';
 import 'package:aavak_egs/models/cart_item.dart';
 import 'package:aavak_egs/models/order_model.dart';
+import 'package:aavak_egs/models/autocomplete_suggestion.dart';
 import 'package:aavak_egs/services/api/product_api_service.dart';
 
 class ApiConst {
@@ -40,6 +41,7 @@ class ApiConst {
         .map((e) => Product.fromJson(e as Map<String, dynamic>))
         .toList(),
     ProductListResponse: (json) => ProductListResponse.fromJson(json),
+    AutocompleteResponse: (json) => AutocompleteResponse.fromJson(json),
     AddressModel: (json) => AddressModel.fromJson(json),
     List<AddressModel>: (json) => (json as List<dynamic>)
         .map((e) => AddressModel.fromJson(e as Map<String, dynamic>))
@@ -68,6 +70,7 @@ class ApiConst {
   static const String products = "products";
   static const String productsList = "products/public/list";
   static const String productDetails = "products/public/details";
+  static const String productsAutocomplete = "products/public/autocomplete";
 
   /// ++++++++++++++++++++++ Address Endpoints +++++++++++++++++++++++
   static const String addresses = "addresses";

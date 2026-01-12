@@ -5,9 +5,13 @@ import 'package:aavak_egs/api/api_res.dart';
 import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/models/product_model.dart';
+import 'package:aavak_egs/models/cart_item.dart';
 import 'package:aavak_egs/modules/product/product_detail_arguments.dart';
 import 'package:aavak_egs/services/cart_service.dart';
 import 'package:aavak_egs/services/api/cart_api_service.dart';
+import 'package:aavak_egs/services/api/order_api_service.dart';
+import 'package:aavak_egs/modules/home/home_controller.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/utils/loading_dialog.dart';
 import 'package:flutter/material.dart';
@@ -113,7 +117,9 @@ class ProductDetailController extends GetxController {
     } else if (args is Map<String, dynamic>) {
       // Legacy support
       if (args['product'] is Product) {
-        detailArgs = ProductDetailArguments.fromProduct(args['product'] as Product);
+        detailArgs = ProductDetailArguments.fromProduct(
+          args['product'] as Product,
+        );
       } else if (args['productId'] is String) {
         detailArgs = ProductDetailArguments.fromId(args['productId'] as String);
       }
@@ -150,7 +156,9 @@ class ProductDetailController extends GetxController {
       // First, check if any variant is already in the cart
       ProductVariant? variantInCart;
       for (final variant in product.variants) {
-        final cartItem = CartService.instance.findCartItemByVariantId(variant.id);
+        final cartItem = CartService.instance.findCartItemByVariantId(
+          variant.id,
+        );
         if (cartItem != null) {
           variantInCart = variant;
           break;
@@ -255,7 +263,9 @@ class ProductDetailController extends GetxController {
       detailArgs = args;
     } else if (args is Map<String, dynamic>) {
       if (args['product'] is Product) {
-        detailArgs = ProductDetailArguments.fromProduct(args['product'] as Product);
+        detailArgs = ProductDetailArguments.fromProduct(
+          args['product'] as Product,
+        );
       } else if (args['productId'] is String) {
         detailArgs = ProductDetailArguments.fromId(args['productId'] as String);
       }
@@ -379,7 +389,11 @@ class ProductDetailController extends GetxController {
         return;
       }
 
-      CartService.instance.adjustQuantity(variantId, 1, productSnapshot: product);
+      CartService.instance.adjustQuantity(
+        variantId,
+        1,
+        productSnapshot: product,
+      );
       // sync local quantity with cart
       final item = CartService.instance.findCartItemByVariantId(variantId);
       if (item != null) quantity.value = item.quantity.value;
@@ -451,12 +465,25 @@ class ProductDetailController extends GetxController {
       // Use variant ID if variant is selected, otherwise use product ID
       final variantId = selectedVariant.value?.id ?? product.id;
 
+      // Check if item already exists in cart
+      final existingCartItem = CartService.instance.findCartItemByVariantId(
+        variantId,
+      );
+      final quantityToAdd = existingCartItem != null
+          ? existingCartItem.quantity.value + quantity.value
+          : quantity.value;
+
       // Debug logging
       print('🛒 Add to Cart Debug:');
       print('  Product ID: ${product.id}');
       print('  Product has variants: ${product.hasVariants}');
       print('  Selected variant: ${selectedVariant.value?.id}');
       print('  Variant ID being sent: $variantId');
+      print('  Existing in cart: ${existingCartItem != null}');
+      print(
+        '  Current cart quantity: ${existingCartItem?.quantity.value ?? 0}',
+      );
+      print('  Quantity to add: $quantityToAdd');
       if (selectedVariant.value != null) {
         print('  Variant details: ${selectedVariant.value!.displayName}');
         print('  Variant SKU: ${selectedVariant.value!.aavakSku}');
@@ -464,27 +491,37 @@ class ProductDetailController extends GetxController {
 
       final response = await CartApiService.instance.addToCart(
         variantId: variantId,
-        quantity: quantity.value,
+        quantity: quantityToAdd,
       );
 
       LoadingDialog.hide();
 
       if (response.status == ApiStatus.success) {
         // Update local cart on successful API call
-        CartService.instance.addProduct(
-          product,
-          quantity: quantity.value,
-          variantIdOverride: variantId,
-        );
+        if (existingCartItem != null) {
+          // Item exists, update quantity
+          existingCartItem.quantity.value = quantityToAdd;
+        } else {
+          // New item, add to cart
+          CartService.instance.addProduct(
+            product,
+            quantity: quantity.value,
+            variantIdOverride: variantId,
+          );
+        }
         inCart.value = true;
 
         // sync local quantity with cart - use variant ID if available
-        final cartItem = CartService.instance.findCartItemByVariantId(variantId);
+        final cartItem = CartService.instance.findCartItemByVariantId(
+          variantId,
+        );
         if (cartItem != null) quantity.value = cartItem.quantity.value;
 
         SnackBarUtils.showSimple(
           title: 'Added to Cart',
-          message: '${product.name} added to cart',
+          message: existingCartItem != null
+              ? 'Quantity updated in cart'
+              : '${product.name} added to cart',
         );
       } else {
         SnackBarUtils.showSimple(
@@ -499,12 +536,110 @@ class ProductDetailController extends GetxController {
 
       SnackBarUtils.showSimple(
         title: 'Error',
-        message: 'Failed to add to cart. Please check your connection and try again.',
+        message:
+            'Failed to add to cart. Please check your connection and try again.',
       );
     }
   }
 
-  void buyNow() {
-    SnackBarUtils.showSimple(title: 'Buy Now', message: 'Proceeding to checkout...');
+  Future<void> buyNow() async {
+    // Validate variant selection if product has variants
+    if (product.hasVariants && selectedVariant.value == null) {
+      SnackBarUtils.showSimple(
+        title: 'Selection Required',
+        message: 'Please select size and color',
+      );
+      return;
+    }
+
+    // Check if selected variant has stock
+    final variant = selectedVariant.value;
+    if (variant != null && variant.quantity <= 0) {
+      SnackBarUtils.showSimple(
+        title: 'Out of Stock',
+        message: '${variant.displayName} is currently out of stock',
+        color: Colors.orange,
+      );
+      return;
+    }
+
+    // Get selected address from HomeController
+    final homeController = Get.find<HomeController>();
+    final selectedAddress = homeController.selectedAddress;
+
+    if (selectedAddress == null) {
+      SnackBarUtils.showSimple(
+        title: 'No Address Selected',
+        message:
+            'Please select a delivery address before proceeding to checkout',
+        color: Colors.orange,
+      );
+      // Open location bottom sheet to select address
+      homeController.openLocationBottomSheet();
+      return;
+    }
+
+    LoadingDialog.show(message: 'Processing buy now...');
+
+    try {
+      // Use variant ID if variant is selected, otherwise use product ID
+      final variantId = selectedVariant.value?.id ?? product.id;
+
+      // Call buy-now API
+      final response = await OrderApiService.instance.buyNow(
+        variantId: variantId,
+        quantity: quantity.value,
+        addressId: selectedAddress.id,
+        paymentMethod:
+            'PREPAID', // Default to PREPAID, user can change in payment screen
+      );
+
+      LoadingDialog.hide();
+
+      if (response.status == ApiStatus.success) {
+        final checkoutSession = response.data;
+
+        // Convert checkout session items to cart items for display
+        final buyNowCartItems = checkoutSession.items.map((orderItem) {
+          final priceValue = double.tryParse(orderItem.price) ?? 0.0;
+          return CartItemModel(
+            id: '', // Not needed for buy-now display
+            variantId: orderItem.variantId,
+            quantity: orderItem.quantity,
+            price: orderItem.price,
+            subtotal: priceValue * orderItem.quantity,
+            productName: orderItem.productName,
+            productImage: orderItem.productImage,
+            earnCoins: orderItem.earnCoins,
+            inStock: true,
+          );
+        }).toList();
+
+        // Navigate to cart screen with buy-now checkout session
+        Get.toNamed(
+          RouterUtils.cart,
+          arguments: {
+            'buyNow': true,
+            'checkoutSession': checkoutSession,
+            'cartItems': buyNowCartItems,
+          },
+        );
+      } else {
+        SnackBarUtils.showSimple(
+          title: 'Error',
+          message: response.message.isNotEmpty
+              ? response.message
+              : 'Failed to proceed with buy now',
+        );
+      }
+    } catch (e) {
+      LoadingDialog.hide();
+
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message:
+            'Failed to proceed with buy now. Please check your connection and try again.',
+      );
+    }
   }
 }

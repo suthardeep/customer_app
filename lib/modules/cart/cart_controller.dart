@@ -5,6 +5,7 @@ import 'package:aavak_egs/services/cart_service.dart';
 import 'package:aavak_egs/services/api/cart_api_service.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
 import 'package:aavak_egs/models/cart_item.dart';
+import 'package:aavak_egs/models/order_model.dart';
 import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 import 'package:aavak_egs/utils/loading_dialog.dart';
@@ -27,11 +28,37 @@ class CartController extends GetxController {
   CartModel? serverCart;
   final RxList<CartItemModel> serverItems = <CartItemModel>[].obs;
 
+  // Buy-now mode
+  final RxBool isBuyNowMode = false.obs;
+  CheckoutSessionModel? buyNowCheckoutSession;
+  final RxList<CartItemModel> buyNowItems = <CartItemModel>[].obs;
+
   @override
   void onInit() {
     super.onInit();
-    loadCartFromServer();
-    ever<int>(_cart.badgeCount, (_) => _recompute());
+
+    // Check if this is a buy-now flow
+    final args = Get.arguments;
+    if (args is Map<String, dynamic> && args['buyNow'] == true) {
+      isBuyNowMode.value = true;
+      buyNowCheckoutSession = args['checkoutSession'] as CheckoutSessionModel?;
+      if (args['cartItems'] is List<CartItemModel>) {
+        buyNowItems.value = args['cartItems'] as List<CartItemModel>;
+      } else if (args['cartItems'] is List) {
+        buyNowItems.value = (args['cartItems'] as List)
+            .map((item) => item as CartItemModel)
+            .toList();
+      }
+      _recomputeFromBuyNow();
+    } else {
+      loadCartFromServer();
+    }
+
+    ever<int>(_cart.badgeCount, (_) {
+      if (!isBuyNowMode.value) {
+        _recompute();
+      }
+    });
   }
 
   /// Load cart from server API
@@ -83,8 +110,43 @@ class CartController extends GetxController {
     }
   }
 
+  /// Recompute from buy-now checkout session
+  void _recomputeFromBuyNow() {
+    if (buyNowCheckoutSession == null) return;
+
+    serverItems.value = buyNowItems;
+    items.assignAll(buyNowItems);
+
+    // Use checkout session totals
+    itemsTotal.value = buyNowCheckoutSession!.subtotal;
+    grandTotal.value = buyNowCheckoutSession!.amountToPay;
+
+    // Calculate MRP from items
+    totalMrp.value = buyNowCheckoutSession!.items.fold<double>(
+      0.0,
+      (sum, item) => sum + (double.tryParse(item.mrp) ?? 0.0) * item.quantity,
+    );
+
+    totalDiscount.value = (totalMrp.value - itemsTotal.value).clamp(
+      0.0,
+      double.infinity,
+    );
+    taxes.value = buyNowCheckoutSession!.gstAmountValue;
+    deliveryCharges.value = buyNowCheckoutSession!.shippingChargesValue;
+
+    // Calculate earning coins from checkout session items
+    earningCoins.value = buyNowCheckoutSession!.items.fold<int>(
+      0,
+      (sum, item) => sum + item.earnCoins,
+    );
+  }
+
   /// Recompute from local cart (fallback)
   void _recompute() {
+    if (isBuyNowMode.value) {
+      _recomputeFromBuyNow();
+      return;
+    }
     _recomputeFromLocal();
   }
 
@@ -226,6 +288,34 @@ class CartController extends GetxController {
 
   /// Navigate to payment selection screen
   Future<void> proceedToPayment() async {
+    // In buy-now mode, use buy-now items
+    if (isBuyNowMode.value) {
+      if (buyNowItems.isEmpty) {
+        SnackBarUtils.showSimple(
+          title: 'Empty Cart',
+          message: 'Please add items to cart before proceeding to checkout',
+          color: Colors.orange,
+        );
+        return;
+      }
+
+      // Navigate to payment with buy-now checkout session
+      Get.toNamed(
+        RouterUtils.paymentSelection,
+        arguments: {
+          'totalAmount': grandTotal.value,
+          'checkoutSession': buyNowCheckoutSession,
+          'orderDetails': {
+            'addressId': buyNowCheckoutSession?.addressId ?? '',
+            'cartItems': buyNowItems,
+            'isBuyNow': true,
+          },
+        },
+      );
+      return;
+    }
+
+    // Regular cart flow
     if (serverItems.isEmpty && items.isEmpty) {
       SnackBarUtils.showSimple(
         title: 'Empty Cart',
@@ -235,8 +325,6 @@ class CartController extends GetxController {
       return;
     }
 
-    // TODO: Get actual address ID from user's selected/default address
-    // For now, show a dialog or navigate to address selection
     await _proceedToCheckout();
   }
 
