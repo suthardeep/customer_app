@@ -42,9 +42,10 @@ class RazorpayService {
       if (apps is List) {
         for (final a in apps) {
           if (a is Map) {
-            final appName = (a['appName'] ?? a['name'] ?? a['label'] ?? '').toString();
-            final packageName = (a['packageName'] ?? a['package'] ?? a['pkg'] ?? '')
+            final appName = (a['appName'] ?? a['name'] ?? a['label'] ?? '')
                 .toString();
+            final packageName =
+                (a['packageName'] ?? a['package'] ?? a['pkg'] ?? '').toString();
             final iconBase64 = a['icon']?.toString() ?? '';
             log(
               'UPI App: name=$appName, pkg=$packageName, hasIcon=${iconBase64.isNotEmpty}',
@@ -425,11 +426,62 @@ class RazorpayService {
           ? response
           : Map<String, dynamic>.from(response as Map);
 
-      log('Payment Success: ${data['razorpay_payment_id']}');
-      log('Order ID: ${data['razorpay_order_id']}');
-      log('Signature: ${data['razorpay_signature']}');
+      // Log full response for debugging
+      log('Payment Success Response Keys: ${data.keys.toList()}');
+      log('Payment Success Full Response: $data');
 
-      _onPaymentSuccess?.call(data);
+      // Flatten nested `data` payload if present (some Razorpay UIs wrap
+      // actual fields inside a top-level `data` key). This ensures fields
+      // like `razorpay_payment_id` are available at top-level for mapping.
+      final Map<String, dynamic> flat = Map<String, dynamic>.from(data);
+      if (data.containsKey('data') && data['data'] is Map) {
+        final inner = Map<String, dynamic>.from(data['data'] as Map);
+        // Merge inner keys into flat, preferring inner values for collisions
+        inner.forEach((k, v) => flat[k] = v);
+      }
+
+      // Normalize common key variants to our expected keys so callers
+      // (e.g., PaymentController) always receive `razorpay_payment_id`,
+      // `razorpay_order_id`, and `razorpay_signature`.
+      final Map<String, dynamic> normalized = {};
+
+      void mapIfPresent(List<String> variants, String target) {
+        for (final k in variants) {
+          if (flat.containsKey(k) && flat[k] != null) {
+            normalized[target] = flat[k];
+            return;
+          }
+        }
+      }
+
+      mapIfPresent([
+        'razorpay_payment_id',
+        'paymentId',
+        'payment_id',
+        'paymentid',
+      ], 'razorpay_payment_id');
+
+      mapIfPresent([
+        'razorpay_order_id',
+        'orderId',
+        'order_id',
+        'orderid',
+      ], 'razorpay_order_id');
+
+      mapIfPresent([
+        'razorpay_signature',
+        'signature',
+        'sig',
+      ], 'razorpay_signature');
+
+      // Preserve other flattened fields as-is
+      for (final k in flat.keys) {
+        if (!normalized.containsKey(k)) normalized[k] = flat[k];
+      }
+
+      log('Normalized Payment Success Keys: ${normalized.keys.toList()}');
+
+      _onPaymentSuccess?.call(normalized);
       _clearCallbacks();
     } catch (e) {
       log('Error handling payment success: $e');

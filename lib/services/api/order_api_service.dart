@@ -148,25 +148,40 @@ class OrderApiService {
 
   /// Verify payment after Razorpay payment completion
   ///
-  /// Call this after the user completes payment with Razorpay
+  /// Call this after the user completes payment with Razorpay. This sends the
+  /// Razorpay payment id and signature to the backend which should verify the
+  /// signature with Razorpay and confirm the order.
   ///
   /// Parameters:
   /// - [orderId]: Order ID from initiate payment response
+  /// - [razorpayPaymentId]: `razorpay_payment_id` returned by Razorpay
+  /// - [razorpaySignature]: `razorpay_signature` returned by Razorpay
   ///
   /// Example:
   /// ```dart
   /// final response = await OrderApiService.instance.verifyPayment(
   ///   orderId: 'order-uuid',
+  ///   razorpayPaymentId: 'pay_XXXX',
+  ///   razorpaySignature: 'signature',
   /// );
   /// if (response.status == ApiStatus.success) {
   ///   // Payment verified successfully
-  ///   // Order is confirmed
   /// }
   /// ```
-  Future<ApiRes<dynamic>> verifyPayment({required String orderId}) async {
+  Future<ApiRes<dynamic>> verifyPayment({
+    required String orderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
     try {
-      final response = await Api.client.get<dynamic>(
+      final requestBody = {
+        'razorpayPaymentId': razorpayPaymentId,
+        'razorpaySignature': razorpaySignature,
+      };
+
+      final response = await Api.client.post<dynamic>(
         endPoint: '${ApiConst.orders}/$orderId/verify-payment',
+        requestBody: requestBody,
         cacheRes: false,
       );
 

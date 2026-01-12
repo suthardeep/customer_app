@@ -859,6 +859,8 @@ class PaymentController extends GetxController {
         // Verify payment using backend API
         final verifyResponse = await OrderApiService.instance.verifyPayment(
           orderId: razorpayOrder!.orderId,
+          razorpayPaymentId: response['razorpay_payment_id'] ?? '',
+          razorpaySignature: response['razorpay_signature'] ?? '',
         );
 
         LoadingDialog.hide();
