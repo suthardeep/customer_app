@@ -54,8 +54,41 @@ class LocationBottomSheet extends StatelessWidget {
               const Divider(color: AppColors.borderEE, thickness: 1),
               Expanded(
                 child: Obx(() {
+                  final isLoading = controller.isLoadingAddresses.value;
                   final addresses = controller.addresses;
                   final selected = controller.selectedAddressIndex.value;
+
+                  if (isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (addresses.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.location_off, size: 48, color: AppColors.grey51),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'No addresses found',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: AppColors.grey51,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Add an address to continue',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.grey51,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
                   return ListView.separated(
                     shrinkWrap: true,
                     controller: scrollController,
@@ -83,11 +116,38 @@ class LocationBottomSheet extends StatelessWidget {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      a.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black,
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Text(
+                                            a.name,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black,
+                                            ),
+                                          ),
+                                          if (a.isDefault) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.brandPrimary.withOpacity(0.1),
+                                                borderRadius: BorderRadius.circular(4),
+                                              ),
+                                              child: const Text(
+                                                'Default',
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  color: AppColors.brandPrimary,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ),
                                     TextButton(
@@ -110,7 +170,7 @@ class LocationBottomSheet extends StatelessWidget {
                                         foregroundColor: AppColors.brandPrimary,
                                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
-                                      child: Text(isSelected ? 'Edit' : 'Update'),
+                                      child: Text(isSelected ? 'Edit' : 'Select'),
                                     ),
                                   ],
                                 ),
@@ -123,7 +183,7 @@ class LocationBottomSheet extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  'Mobile Number : ${a.mobileNumber}',
+                                  'Mobile Number : ${a.phone}',
                                   style: const TextStyle(
                                     fontSize: 13,
                                     color: AppColors.grey51,

@@ -155,27 +155,29 @@ class HeaderSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: const Color(0xFF9427E8)),
-            color: const Color(0xFFF4E9FD),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              AavakCoin(size: 16),
-              SizedBox(width: 6),
-              Text(
-                '30 coins',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xff59178B),
+        Obx(
+          () => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: const Color(0xFF9427E8)),
+              color: const Color(0xFFF4E9FD),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AavakCoin(size: 16),
+                const SizedBox(width: 6),
+                Text(
+                  '${controller.currentEarnCoins} coins',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xff59178B),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

@@ -2,6 +2,9 @@ import 'package:aavak_egs/custom/category_card.dart';
 import 'package:aavak_egs/custom/custom_appbar.dart';
 import 'package:aavak_egs/custom/filter_bar.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
+import 'package:aavak_egs/widgets/pagination_with_grid_view.dart';
+import 'package:aavak_egs/widgets/shimmer_widget.dart';
+import 'package:aavak_egs/models/subcategory.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/modules/category/category_detail_controller.dart';
@@ -84,23 +87,24 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
 
                       final cat = controller.categories[index];
                       final keyStr = controller.categoryKey(index);
-                      final isSelected = controller.selectedCategoryIndex.value == index;
-                      return CategoryCard(
-                        key: keyStr.isNotEmpty
-                            ? ValueKey(keyStr)
-                            : ValueKey('cat-$index'),
-                        title: cat.name,
-                        imageUrl: cat.imageUrl,
-                        icon: cat.icon,
-                        size: 80,
-                        isSelected: isSelected,
-                        onlyShowTopBorder: true,
-                        onTap: () {
-                          if (controller.selectedCategoryIndex.value != index) {
-                            controller.selectCategoryByIndex(index);
-                          }
-                        },
-                      ).paddingAll(8);
+                      return Obx(
+                        () => CategoryCard(
+                          key: keyStr.isNotEmpty
+                              ? ValueKey(keyStr)
+                              : ValueKey('cat-$index'),
+                          title: cat.name,
+                          imageUrl: cat.imageUrl,
+                          icon: cat.icon,
+                          size: 80,
+                          isSelected: controller.selectedCategoryIndex.value == index,
+                          onlyShowTopBorder: true,
+                          onTap: () {
+                            if (controller.selectedCategoryIndex.value != index) {
+                              controller.selectCategoryByIndex(index);
+                            }
+                          },
+                        ).paddingAll(8),
+                      );
                     },
                   ),
                 );
@@ -138,42 +142,34 @@ class CategoryDetailScreen extends GetView<CategoryDetailController> {
                     const SizedBox(height: 8),
                     // Products grid (subcategories) — rebuild when subCategories change
                     Obx(() {
-                      final isLoading =
+                      final isInitialLoading =
                           controller.isLoadingCategories.value &&
-                          controller.subCategories.isEmpty;
+                          controller.categories.isEmpty;
 
-                      if (isLoading) {
+                      if (isInitialLoading) {
                         return const _SubCategoryGridShimmer();
                       }
-
-                      if (controller.subCategories.isEmpty) {
-                        return const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Text(
-                            'No subcategories found',
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                        );
-                      }
-
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
+                      return PaginationWithGridView<SubCategory>(
+                        itemCount: controller.subCategories.length,
+                        pageLimit: 50,
+                        finishPagination: true,
+                        dataList: controller.subCategories,
+                        headerWidgets: const [],
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           childAspectRatio: 0.75,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                         ),
-                        itemCount: controller.subCategories.length,
-                        itemBuilder: (context, idx) {
-                          final prod = controller.subCategories[idx];
+                        loadingView: () => const _SubCategoryGridShimmer(),
+                        itemView: (subcat) {
+                          final idx = controller.subCategories.indexOf(subcat);
                           return Obx(
                             () => SubCategoryCard(
-                              title: prod.name,
-                              imageUrl: prod.imageUrl,
+                              title: subcat.name,
+                              imageUrl: subcat.imageUrl,
                               borderRadius: 12,
-                              isSelected: prod.isSelected.value,
+                              isSelected: subcat.isSelected.value,
                               onTap: () => controller.openSubCategory(idx),
                             ),
                           );
@@ -209,7 +205,7 @@ class _RailShimmerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _ShimmerBox(width: 80, height: 80, borderRadius: 12);
+    return const ShimmerBox(width: 80, height: 80, borderRadius: 12);
   }
 }
 
@@ -228,81 +224,7 @@ class _SubCategoryGridShimmer extends StatelessWidget {
         mainAxisSpacing: 12,
       ),
       itemCount: 12,
-      itemBuilder: (context, index) => const _ShimmerBox(borderRadius: 12, height: 170),
-    );
-  }
-}
-
-class _ShimmerBox extends StatelessWidget {
-  const _ShimmerBox({this.width, this.height, this.borderRadius = 8});
-
-  final double? width;
-  final double? height;
-  final double borderRadius;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Shimmer(
-      child: Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(borderRadius),
-          color: Colors.grey.shade300,
-        ),
-      ),
-    );
-  }
-}
-
-class _Shimmer extends StatefulWidget {
-  const _Shimmer({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_Shimmer> createState() => _ShimmerState();
-}
-
-class _ShimmerState extends State<_Shimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (rect) {
-            final shimmerWidth = rect.width * 0.5;
-            final dx = (rect.width + shimmerWidth) * _controller.value - shimmerWidth;
-
-            return LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Colors.grey.shade300, Colors.grey.shade100, Colors.grey.shade300],
-              stops: const [0.1, 0.5, 0.9],
-            ).createShader(Rect.fromLTWH(dx, 0, shimmerWidth, rect.height));
-          },
-          child: widget.child,
-        );
-      },
+      itemBuilder: (context, index) => const ShimmerBox(borderRadius: 12, height: 170),
     );
   }
 }

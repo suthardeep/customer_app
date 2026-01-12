@@ -1,6 +1,8 @@
 import 'package:aavak_egs/api/api.dart';
 import 'package:aavak_egs/api/api_const.dart';
+import 'package:aavak_egs/api/api_error.dart';
 import 'package:aavak_egs/api/api_res.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/product_filters_model.dart';
 
@@ -90,14 +92,32 @@ class ProductApiService {
         if (tags != null && tags.isNotEmpty) 'tags': tags.join(','),
       };
 
-      final response = await Api.client.get<ProductListResponse>(
-        endPoint: ApiConst.productsList,
-        queryParams: queryParams,
-        cacheRes: true,
-        directAssign: true,
-      );
+      // Use Dio directly because the public list API does not wrap data with statusCode
+      final dio = Api.client.dio;
+      final url = ApiConst.baseUrl + ApiConst.productsList;
+      final res = await dio.get(url, queryParameters: queryParams);
 
-      return response;
+      if (res.statusCode == 200) {
+        final body = res.data is Map
+            ? res.data as Map<String, dynamic>
+            : {} as Map<String, dynamic>;
+        final parsed = ProductListResponse.fromJson(body);
+        return ApiRes.copy(
+          status: ApiStatus.success,
+          message: 'Products loaded',
+          d: parsed,
+          paginationMeta: parsed.meta,
+        );
+      }
+
+      return ApiRes.copy(
+        status: ApiStatus.error,
+        message: 'Failed with status ${res.statusCode}',
+        error: ApiError.unknown(
+          title: 'HTTP Error',
+          message: 'Status code: ${res.statusCode}',
+        ),
+      );
     } catch (e) {
       rethrow;
     }
@@ -119,6 +139,62 @@ class ProductApiService {
       );
 
       return response;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Fetch public product details by ID
+  ///
+  /// This endpoint fetches detailed product information including variants, pricing, and inventory.
+  ///
+  /// Example:
+  /// ```dart
+  /// final response = await ProductApiService.instance.fetchProductDetails(
+  ///   productId: '206452a1-60ec-4259-8029-58cd88b359cd',
+  /// );
+  /// ```
+  Future<ApiRes<Product>> fetchProductDetails({required String productId}) async {
+    try {
+      // Fetch as dynamic to avoid isolate parsing which breaks GetX observables
+      final response = await Api.client.get<dynamic>(
+        endPoint: '${ApiConst.productDetails}/$productId',
+        cacheRes: false, // Disable caching for testing
+        directAssign: true,
+      );
+
+      print('DEBUG Service: Response status = ${response.status}');
+      print('DEBUG Service: Response message = ${response.message}');
+
+      // Parse on main thread to preserve GetX observables
+      if (response.status == ApiStatus.success) {
+        try {
+          print('DEBUG Service: Response data type = ${response.data.runtimeType}');
+          print('DEBUG Service: Starting JSON parsing...');
+          final product = Product.fromJson(response.data as Map<String, dynamic>);
+          print('DEBUG Service: Parsing successful, product name = ${product.name}');
+          return ApiRes.copy(
+            status: ApiStatus.success,
+            message: response.message,
+            d: product,
+          );
+        } catch (e, stackTrace) {
+          print('DEBUG Service: Parsing failed with error = $e');
+          print('DEBUG Service: StackTrace = $stackTrace');
+          return ApiRes.copy(
+            status: ApiStatus.error,
+            message: 'Failed to parse product: $e',
+            error: ApiError.unknown(title: 'Parse Error', message: e.toString()),
+          );
+        }
+      }
+
+      print('DEBUG Service: Response not successful');
+      return ApiRes.copy(
+        status: response.status,
+        message: response.message,
+        error: response.error,
+      );
     } catch (e) {
       rethrow;
     }

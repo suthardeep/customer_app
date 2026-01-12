@@ -1,14 +1,29 @@
-import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:aavak_egs/services/razorpay_service.dart';
 import 'package:aavak_egs/services/storage_service.dart';
 import 'package:aavak_egs/services/app_icon_service.dart';
+import 'package:aavak_egs/services/api/order_api_service.dart';
+import 'package:aavak_egs/services/api/cart_api_service.dart';
+import 'package:aavak_egs/services/cart_service.dart';
+import 'package:aavak_egs/services/auth_service.dart';
+import 'package:aavak_egs/modules/home/home_controller.dart';
+import 'package:aavak_egs/api/enums.dart';
+import 'package:aavak_egs/models/order_model.dart';
+import 'package:aavak_egs/utils/loading_dialog.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
 import 'dart:developer';
 import 'dart:typed_data';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
 
-enum PaymentMethodType { aavakCoins, upi, wallet, netbanking, card, payOnDelivery }
+enum PaymentMethodType {
+  aavakCoins,
+  upi,
+  wallet,
+  netbanking,
+  card,
+  payOnDelivery,
+}
 
 class PaymentMethod {
   final String id;
@@ -28,8 +43,12 @@ class PaymentMethod {
 
 class PaymentController extends GetxController {
   // Payment details passed from previous screen
-  final totalAmount = 0.obs;
+  final totalAmount = 0.0.obs;
   final orderDetails = Rx<Map<String, dynamic>?>(null);
+
+  // Checkout session (created after selecting payment method)
+  CheckoutSessionModel? checkoutSession;
+  RazorpayOrderModel? razorpayOrder;
 
   // Selected payment method
   final selectedPaymentMethod = Rx<PaymentMethod?>(null);
@@ -65,12 +84,33 @@ class PaymentController extends GetxController {
   // Text controllers
   final newUpiIdController = TextEditingController();
 
-  // User details - These should come from user profile/session
-  // For now using placeholder values
-  String get _userContact => AppUtils.userDetails.value.mobile;
-  String get _userEmail => AppUtils.userDetails.value.email.isEmpty
-      ? 'example@gmail.com'
-      : AppUtils.userDetails.value.email;
+  // Get user contact (phone number) - required for Razorpay
+  Future<String> _getUserContact() async {
+    try {
+      final homeController = Get.find<HomeController>();
+      // Try to get from profile first
+      if (homeController.profile.value?.phone != null &&
+          homeController.profile.value!.phone.isNotEmpty) {
+        return homeController.profile.value!.phone;
+      }
+      // Fallback to phoneNumber from HomeController
+      if (homeController.phoneNumber.value.isNotEmpty) {
+        return homeController.phoneNumber.value;
+      }
+      // Last resort: try AuthService directly
+      final phone = await AuthService.getPhoneNumber();
+      return phone ?? '';
+    } catch (e) {
+      // Final fallback
+      final phone = await AuthService.getPhoneNumber();
+      return phone ?? '';
+    }
+  }
+
+  String get _userEmail {
+    // Email is optional for Razorpay, use default
+    return 'customer@example.com';
+  }
 
   @override
   void onInit() {
@@ -80,7 +120,10 @@ class PaymentController extends GetxController {
     // Get payment details from arguments
     final args = Get.arguments as Map<String, dynamic>?;
     if (args != null) {
-      totalAmount.value = args['totalAmount'] ?? 0;
+      final amount = args['totalAmount'];
+      totalAmount.value = amount is int
+          ? amount.toDouble()
+          : (amount as double? ?? 0.0);
       orderDetails.value = args['orderDetails'];
       aavakCoinsBalance.value = args['aavakCoinsBalance'] ?? 0;
     }
@@ -113,7 +156,9 @@ class PaymentController extends GetxController {
       final cards = await _razorpayService.getEnabledCards();
       enabledCards.value = cards;
       hasCardEnabled.value = cards.values.any((enabled) => enabled);
-      log('Enabled card networks: ${cards.keys.where((k) => cards[k] == true).toList()}');
+      log(
+        'Enabled card networks: ${cards.keys.where((k) => cards[k] == true).toList()}',
+      );
     } catch (e) {
       log('Error loading enabled payment methods: $e');
     }
@@ -251,105 +296,261 @@ class PaymentController extends GetxController {
     try {
       isProcessingPayment.value = true;
 
-      // Process payment based on method type
+      // Get address ID from order details
+      final addressId = orderDetails.value?['addressId'] as String?;
+      if (addressId == null || addressId.isEmpty) {
+        SnackBarUtils.showSimple(
+          title: 'Address Required',
+          message: 'Please select a delivery address',
+          color: Colors.orange,
+        );
+        isProcessingPayment.value = false;
+        return;
+      }
+
+      // Determine payment method string for API
+      String paymentMethodString;
+      bool isPrepaid = false;
+
       switch (method.type) {
         case PaymentMethodType.aavakCoins:
-          await _processAavakCoinsPayment();
-          // Success - Aavak Coins payment is immediate
-          _handleDirectPaymentSuccess(method.name);
+          // Treat Aavak Coins as COD for now (or could be PREPAID with coins)
+          paymentMethodString = 'COD';
           break;
-
-        case PaymentMethodType.upi:
-          // Check if it's a saved UPI ID (VPA) or UPI app
-          if (selectedPaymentMethod.value?.id.contains('@') == true) {
-            await processUpiIdPayment(selectedPaymentMethod.value!.id);
-          } else {
-            // Opens Razorpay - callbacks will handle success/failure
-            await _processUpiPayment();
-          }
-          break;
-
-        case PaymentMethodType.wallet:
-          // Opens Razorpay - callbacks will handle success/failure
-          await _processWalletPayment();
-          break;
-
-        case PaymentMethodType.netbanking:
-          // Opens Razorpay - callbacks will handle success/failure
-          await _processNetbankingPayment();
-          break;
-
-        case PaymentMethodType.card:
-          // Opens Razorpay - callbacks will handle success/failure
-          await _processCardPayment();
-          break;
-
         case PaymentMethodType.payOnDelivery:
-          await _processCODPayment();
-          // Success - COD payment is immediate
-          _handleDirectPaymentSuccess('Cash on Delivery');
+          paymentMethodString = 'COD';
           break;
+        case PaymentMethodType.upi:
+        case PaymentMethodType.wallet:
+        case PaymentMethodType.netbanking:
+        case PaymentMethodType.card:
+          paymentMethodString = 'PREPAID';
+          isPrepaid = true;
+          break;
+      }
+
+      // Step 1: Create checkout session
+      LoadingDialog.show(message: 'Creating checkout session...');
+      final checkoutResponse = await OrderApiService.instance.checkoutFromCart(
+        addressId: addressId,
+        paymentMethod: paymentMethodString,
+        // TODO: Add couponCode and coinsToApply if needed
+      );
+      LoadingDialog.hide();
+
+      if (checkoutResponse.status != ApiStatus.success) {
+        isProcessingPayment.value = false;
+        SnackBarUtils.showSimple(
+          title: 'Checkout Failed',
+          message: checkoutResponse.message.isNotEmpty
+              ? checkoutResponse.message
+              : 'Failed to create checkout session',
+          color: Colors.red,
+        );
+        return;
+      }
+
+      checkoutSession = checkoutResponse.data;
+      // Update total amount from checkout session (includes taxes, shipping, etc.)
+      totalAmount.value = checkoutSession!.amountToPay;
+      log('✅ Checkout session created: ${checkoutSession!.id}');
+      log('   Amount to pay: ₹${checkoutSession!.amountToPay}');
+
+      // Step 2: Process payment based on method type
+      if (isPrepaid) {
+        // For PREPAID methods, initiate Razorpay payment
+        await _processPrepaidPayment(method);
+      } else {
+        // For COD/Aavak Coins, order is confirmed immediately
+        _handleDirectPaymentSuccess(method.name);
       }
     } catch (e) {
       isProcessingPayment.value = false;
+      LoadingDialog.hide();
       SnackBarUtils.showSimple(
         title: 'Payment Failed',
         message: 'Failed to process payment: $e',
         color: Colors.red,
       );
-    } finally {
-      // Ensure processing state is reset even if catch doesn't trigger
-      if (isProcessingPayment.value) {
-        isProcessingPayment.value = false;
-      }
     }
   }
 
-  /// Handle success for direct payments (Aavak Coins, COD)
-  void _handleDirectPaymentSuccess(String methodName) {
-    isProcessingPayment.value = false;
+  /// Common function to handle post-payment success flow
+  /// Clears cart and navigates back to dashboard
+  Future<void> _handlePaymentSuccessFlow({
+    required Map<String, dynamic>? result,
+  }) async {
+    // Clear cart after successful payment
+    LoadingDialog.show(message: 'Clearing cart...');
+    try {
+      // Clear cart on server
+      final clearResponse = await CartApiService.instance.clearCart();
+      if (clearResponse.status == ApiStatus.success) {
+        log('✅ Cart cleared on server after payment');
+      } else {
+        log('⚠️ Failed to clear cart on server: ${clearResponse.message}');
+      }
+    } catch (e) {
+      log('⚠️ Failed to clear cart after payment: $e');
+      // Continue anyway - cart clearing is not critical
+    }
 
-    Get.back(result: {'success': true, 'method': methodName});
+    // Clear local cart to update UI immediately
+    try {
+      CartService.instance.clear();
+      log('✅ Local cart cleared');
+    } catch (e) {
+      log('⚠️ Failed to clear local cart: $e');
+    }
+
+    LoadingDialog.hide();
+
+    // Close payment screen if result is provided
+    if (result != null) {
+      Get.back(result: result);
+    }
 
     SnackBarUtils.showSimple(
       title: 'Payment Successful',
       message: 'Your order has been placed successfully!',
       color: Colors.green,
     );
+
+    // Pop navigation stack until dashboard is reached
+    Get.until((route) => route.settings.name == RouterUtils.dashboard);
   }
 
-  // Process Aavak Coins payment
-  Future<void> _processAavakCoinsPayment() async {
-    // TODO: Call API to deduct coins and create order
-    // This should create a debit transaction in wallet
-    log('Processing Aavak Coins payment for amount: ${totalAmount.value}');
+  /// Handle success for direct payments (Aavak Coins, COD)
+  Future<void> _handleDirectPaymentSuccess(String methodName) async {
+    isProcessingPayment.value = false;
 
-    // Simulate API call
-    await Future.delayed(const Duration(seconds: 1));
-
-    // TODO: Implement actual API call
-    // final response = await apiService.deductCoins(
-    //   amount: totalAmount.value,
-    //   orderId: orderDetails.value?['orderId'],
-    // );
+    await _handlePaymentSuccessFlow(
+      result: {'success': true, 'method': methodName},
+    );
   }
 
-  // Process UPI payment via Razorpay with specific app
-  Future<void> _processUpiPayment() async {
+  /// Process prepaid payment methods (UPI, Card, Wallet, Netbanking)
+  Future<void> _processPrepaidPayment(PaymentMethod method) async {
+    if (checkoutSession == null) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Checkout session not found',
+        color: Colors.red,
+      );
+      return;
+    }
+
+    // Get phone number for Razorpay (required field)
+    final contact = await _getUserContact();
+    if (contact.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Phone Number Required',
+        message: 'Please ensure your phone number is set in your profile',
+        color: Colors.orange,
+      );
+      return;
+    }
+
+    // Step 1: Initiate Razorpay payment
+    LoadingDialog.show(message: 'Initializing payment...');
+    final paymentResponse = await OrderApiService.instance.initiatePayment(
+      sessionId: checkoutSession!.id,
+    );
+    LoadingDialog.hide();
+
+    if (paymentResponse.status != ApiStatus.success) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Payment Failed',
+        message: paymentResponse.message.isNotEmpty
+            ? paymentResponse.message
+            : 'Failed to initialize payment',
+        color: Colors.red,
+      );
+      return;
+    }
+
+    razorpayOrder = paymentResponse.data;
+    log('💳 Razorpay payment initialized:');
+    log('   Order ID: ${razorpayOrder!.orderId}');
+    log('   Razorpay Order ID: ${razorpayOrder!.razorpayOrderId}');
+    log('   Amount: ₹${razorpayOrder!.amount}');
+
+    // Step 2: Process based on payment method type
+    switch (method.type) {
+      case PaymentMethodType.upi:
+        if (selectedPaymentMethod.value?.id.contains('@') == true) {
+          await _processUpiIdPaymentWithRazorpay(
+            selectedPaymentMethod.value!.id,
+          );
+        } else {
+          await _processUpiPaymentWithRazorpay();
+        }
+        break;
+
+      case PaymentMethodType.wallet:
+        await _processWalletPaymentWithRazorpay();
+        break;
+
+      case PaymentMethodType.netbanking:
+        await _processNetbankingPaymentWithRazorpay();
+        break;
+
+      case PaymentMethodType.card:
+        await _processCardPaymentWithRazorpay();
+        break;
+
+      default:
+        isProcessingPayment.value = false;
+        SnackBarUtils.showSimple(
+          title: 'Error',
+          message: 'Unsupported payment method',
+          color: Colors.red,
+        );
+    }
+  }
+
+  // Process UPI payment via Razorpay with specific app (using Razorpay order)
+  Future<void> _processUpiPaymentWithRazorpay() async {
+    final contact = await _getUserContact();
+    if (contact.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Phone Number Required',
+        message: 'Please ensure your phone number is set in your profile',
+        color: Colors.orange,
+      );
+      return;
+    }
+    if (razorpayOrder == null) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Razorpay order not initialized',
+        color: Colors.red,
+      );
+      return;
+    }
+
     final selectedApp = selectedUpiApp.value;
 
     if (selectedApp == null) {
       // Fallback: if discovery returned no apps, open system chooser via Razorpay
       if (upiApps.isEmpty) {
-        log('🔵 No UPI app selected and none discovered. Opening system UPI chooser.');
+        log(
+          '🔵 No UPI app selected and none discovered. Opening system UPI chooser.',
+        );
 
-        final amountInPaise = totalAmount.value * 100;
+        final amountInPaise = ((razorpayOrder!.amount * 100).round()).toInt();
 
         await _razorpayService.submitUpiPayment(
           amount: amountInPaise,
-          contact: _userContact,
+          contact: contact,
           upiPackageName: '', // Empty -> system chooser
           email: _userEmail,
+          orderId: razorpayOrder!.razorpayOrderId,
           onSuccess: _handleRazorpaySuccess,
           onError: _handleRazorpayError,
         );
@@ -361,33 +562,23 @@ class PaymentController extends GetxController {
         message: 'Please select a UPI app',
         color: Colors.red,
       );
+      isProcessingPayment.value = false;
       return;
     }
 
     log('🔵 Processing UPI payment via ${selectedApp.name}');
-    log('🔵 Total Amount: ₹${totalAmount.value}');
+    log('🔵 Amount: ₹${razorpayOrder!.amount}');
     log('🔵 Package: ${selectedApp.id}');
 
-    // Convert amount to paise
-    final amountInPaise = totalAmount.value * 100;
-    log('🔵 Amount in paise: $amountInPaise');
+    final amountInPaise = (razorpayOrder!.amount * 100).toInt();
 
-    // Optional: Create order on backend first (recommended for production)
-    // final orderId = await _razorpayService.createOrder(
-    //   amount: amountInPaise,
-    //   currency: 'INR',
-    //   notes: {'order_id': orderDetails.value?['orderId']},
-    // );
-
-    log('🔵 Submitting UPI payment to specific app...');
-
-    // Submit UPI payment to specific app
+    // Submit UPI payment to specific app using Razorpay order
     await _razorpayService.submitUpiPayment(
       amount: amountInPaise,
-      contact: _userContact,
-      upiPackageName: selectedApp.id, // Package name of selected UPI app
+      contact: contact,
+      upiPackageName: selectedApp.id,
       email: _userEmail.isNotEmpty ? _userEmail : 'customer@example.com',
-      // orderId: orderId, // Uncomment when backend is ready
+      orderId: razorpayOrder!.razorpayOrderId,
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
     );
@@ -395,14 +586,25 @@ class PaymentController extends GetxController {
     log('🔵 UPI payment submitted to ${selectedApp.name}');
   }
 
-  /// Process UPI payment with specific UPI ID (VPA)
-  Future<void> processUpiIdPayment(String vpa) async {
+  /// Process UPI payment with specific UPI ID (VPA) using Razorpay order
+  Future<void> _processUpiIdPaymentWithRazorpay(String vpa) async {
+    if (razorpayOrder == null) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Razorpay order not initialized',
+        color: Colors.red,
+      );
+      return;
+    }
+
     if (vpa.isEmpty) {
       SnackBarUtils.showSimple(
         title: 'Error',
         message: 'Please enter UPI ID',
         color: Colors.red,
       );
+      isProcessingPayment.value = false;
       return;
     }
 
@@ -413,47 +615,75 @@ class PaymentController extends GetxController {
         message: 'Invalid UPI ID format',
         color: Colors.red,
       );
+      isProcessingPayment.value = false;
       return;
     }
 
     log('🔵 Processing UPI payment with VPA: $vpa');
 
-    final amountInPaise = totalAmount.value * 100;
+    final amountInPaise = (razorpayOrder!.amount * 100).toInt();
 
-    try {
-      isProcessingPayment.value = true;
-
-      // Save UPI ID for future use
-      await _storageService.saveUpiId(vpa);
-      await _loadRecentUpiIds(); // Refresh list
-
-      // Submit payment with VPA
-      await _razorpayService.submitUpiPayment(
-        amount: amountInPaise,
-        contact: _userContact,
-        upiPackageName: '', // Empty for VPA payments
-        vpa: vpa,
-        email: _userEmail.isNotEmpty ? _userEmail : 'customer@example.com',
-        onSuccess: _handleRazorpaySuccess,
-        onError: _handleRazorpayError,
+    // Get contact for Razorpay
+    final contact = await _getUserContact();
+    if (contact.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Phone Number Required',
+        message: 'Please ensure your phone number is set in your profile',
+        color: Colors.orange,
       );
+      return;
+    }
 
-      log('🔵 UPI payment submitted with VPA: $vpa');
-    } catch (e) {
+    // Save UPI ID for future use
+    await _storageService.saveUpiId(vpa);
+    await _loadRecentUpiIds();
+
+    // Submit payment with VPA using Razorpay order
+    await _razorpayService.submitUpiPayment(
+      amount: amountInPaise,
+      contact: contact,
+      upiPackageName: '', // Empty for VPA payments
+      vpa: vpa,
+      email: _userEmail.isNotEmpty ? _userEmail : 'customer@example.com',
+      orderId: razorpayOrder!.razorpayOrderId,
+      onSuccess: _handleRazorpaySuccess,
+      onError: _handleRazorpayError,
+    );
+
+    log('🔵 UPI payment submitted with VPA: $vpa');
+  }
+
+  /// Process UPI payment with specific UPI ID (VPA) - Public method for backward compatibility
+  Future<void> processUpiIdPayment(String vpa) async {
+    // This method is called from UI, but we need checkout session first
+    // So we'll create it here if not exists
+    if (checkoutSession == null) {
+      // This shouldn't happen as handleContinuePayment should be called first
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Please select payment method first',
+        color: Colors.red,
+      );
+      return;
+    }
+    await _processUpiIdPaymentWithRazorpay(vpa);
+  }
+
+  // Process wallet payment via Razorpay (using Razorpay order)
+  Future<void> _processWalletPaymentWithRazorpay() async {
+    if (razorpayOrder == null) {
       isProcessingPayment.value = false;
       SnackBarUtils.showSimple(
         title: 'Error',
-        message: 'Failed to process payment: $e',
+        message: 'Razorpay order not initialized',
         color: Colors.red,
       );
+      return;
     }
-  }
-
-  // Process wallet payment via Razorpay
-  Future<void> _processWalletPayment() async {
     log('Processing wallet payment');
 
-    final amountInPaise = totalAmount.value * 100;
+    final amountInPaise = (razorpayOrder!.amount * 100).toInt();
 
     // Fetch enabled wallets
     final wallets = await _razorpayService.getEnabledWalletNames();
@@ -471,61 +701,82 @@ class PaymentController extends GetxController {
     final selectedWallet = wallets.first;
     log('Selected wallet: $selectedWallet');
 
-    // Optional: create order on backend
-    String? orderId;
-    try {
-      orderId = await _razorpayService.createOrder(amount: amountInPaise);
-    } catch (_) {}
+    // Get contact for Razorpay
+    final contact = await _getUserContact();
+    if (contact.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Phone Number Required',
+        message: 'Please ensure your phone number is set in your profile',
+        color: Colors.orange,
+      );
+      return;
+    }
 
     await _razorpayService.submitWalletPayment(
       amount: amountInPaise,
-      contact: _userContact,
+      contact: contact,
       email: _userEmail,
-      orderId: orderId,
+      orderId: razorpayOrder!.razorpayOrderId,
       walletName: selectedWallet,
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
     );
   }
 
-  // Process card payment via Razorpay (using Razorpay's UI)
-  Future<void> _processCardPayment() async {
-    log('🔵 Processing card payment via Razorpay UI');
-
-    final amountInPaise = totalAmount.value * 100;
-
-    // Create order on backend
-    final orderId = await _razorpayService.createOrder(
-      amount: amountInPaise,
-      notes: {'type': 'card_payment'},
-    );
-
-    if (orderId == null) {
+  // Process card payment via Razorpay (using Razorpay's UI and order)
+  Future<void> _processCardPaymentWithRazorpay() async {
+    if (razorpayOrder == null) {
       isProcessingPayment.value = false;
       SnackBarUtils.showSimple(
         title: 'Error',
-        message: 'Failed to create order. Please try again.',
+        message: 'Razorpay order not initialized',
         color: Colors.red,
       );
       return;
     }
 
+    // Get contact for Razorpay
+    final contact = await _getUserContact();
+    if (contact.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Phone Number Required',
+        message: 'Please ensure your phone number is set in your profile',
+        color: Colors.orange,
+      );
+      return;
+    }
+
+    log('🔵 Processing card payment via Razorpay UI');
+
+    final amountInPaise = (razorpayOrder!.amount * 100).toInt();
+
     // Use Razorpay's generic payment method which will show their card UI
     await _razorpayService.submitPayment(
       amount: amountInPaise,
-      contact: _userContact,
+      contact: contact,
       email: _userEmail,
-      orderId: orderId,
+      orderId: razorpayOrder!.razorpayOrderId,
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
     );
   }
 
-  // Process netbanking payment via Razorpay
-  Future<void> _processNetbankingPayment() async {
+  // Process netbanking payment via Razorpay (using Razorpay order)
+  Future<void> _processNetbankingPaymentWithRazorpay() async {
+    if (razorpayOrder == null) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Razorpay order not initialized',
+        color: Colors.red,
+      );
+      return;
+    }
     log('Processing netbanking payment');
 
-    final amountInPaise = totalAmount.value * 100;
+    final amountInPaise = (razorpayOrder!.amount * 100).toInt();
 
     // Fetch supported banks
     final banks = await _razorpayService.getNetbankingBanks();
@@ -543,35 +794,31 @@ class PaymentController extends GetxController {
     final selectedBankCode = banks.first['code'] ?? '';
     log('Selected bank code: $selectedBankCode');
 
-    // Optional: create order on backend
-    String? orderId;
-    try {
-      orderId = await _razorpayService.createOrder(amount: amountInPaise);
-    } catch (_) {}
+    // Get contact for Razorpay
+    final contact = await _getUserContact();
+    if (contact.isEmpty) {
+      isProcessingPayment.value = false;
+      SnackBarUtils.showSimple(
+        title: 'Phone Number Required',
+        message: 'Please ensure your phone number is set in your profile',
+        color: Colors.orange,
+      );
+      return;
+    }
 
     await _razorpayService.submitNetbankingPayment(
       amount: amountInPaise,
-      contact: _userContact,
+      contact: contact,
       email: _userEmail,
-      orderId: orderId,
+      orderId: razorpayOrder!.razorpayOrderId,
       bankCode: selectedBankCode,
       onSuccess: _handleRazorpaySuccess,
       onError: _handleRazorpayError,
     );
   }
 
-  // Process Cash on Delivery
-  Future<void> _processCODPayment() async {
-    log('Processing COD order');
-
-    // Simulate processing
-    await Future.delayed(const Duration(seconds: 1));
-
-    // TODO: Create COD order via API
-    // final response = await apiService.createCODOrder(
-    //   orderDetails: orderDetails.value,
-    // );
-  }
+  // Process Cash on Delivery - Checkout session already created in handleContinuePayment
+  // No additional processing needed, order is confirmed
 
   // Handle Razorpay payment success - Custom UI returns Map
   void _handleRazorpaySuccess(Map<String, dynamic> response) {
@@ -582,37 +829,56 @@ class PaymentController extends GetxController {
 
     isProcessingPayment.value = false;
 
-    // Verify payment on backend; if invalid, show error
+    // Verify payment on backend using API
     Future<void>(() async {
-      final verified = await _razorpayService.verifyPayment(
-        orderId: (response['razorpay_order_id'] ?? '').toString(),
-        paymentId: (response['razorpay_payment_id'] ?? '').toString(),
-        signature: (response['razorpay_signature'] ?? '').toString(),
-      );
-
-      if (!verified) {
+      if (razorpayOrder == null) {
         SnackBarUtils.showSimple(
-          title: 'Verification Failed',
-          message: 'Payment signature verification failed. Please contact support.',
+          title: 'Error',
+          message: 'Order information not found',
           color: Colors.red,
         );
         return;
       }
 
-      Get.back(
-        result: {
-          'success': true,
-          'method': selectedPaymentMethod.value?.name ?? 'Razorpay',
-          'paymentId': response['razorpay_payment_id'],
-          'orderId': response['razorpay_order_id'],
-        },
-      );
+      LoadingDialog.show(message: 'Verifying payment...');
 
-      SnackBarUtils.showSimple(
-        title: 'Payment Successful',
-        message: 'Your payment has been processed successfully!',
-        color: Colors.green,
-      );
+      try {
+        // Verify payment using backend API
+        final verifyResponse = await OrderApiService.instance.verifyPayment(
+          orderId: razorpayOrder!.orderId,
+        );
+
+        LoadingDialog.hide();
+
+        if (verifyResponse.status != ApiStatus.success) {
+          SnackBarUtils.showSimple(
+            title: 'Verification Failed',
+            message: verifyResponse.message.isNotEmpty
+                ? verifyResponse.message
+                : 'Payment verification failed. Please contact support.',
+            color: Colors.red,
+          );
+          return;
+        }
+
+        // Payment verified successfully - handle success flow
+        await _handlePaymentSuccessFlow(
+          result: {
+            'success': true,
+            'method': selectedPaymentMethod.value?.name ?? 'Razorpay',
+            'paymentId': response['razorpay_payment_id'],
+            'orderId': razorpayOrder!.orderId,
+            'sessionId': checkoutSession?.id,
+          },
+        );
+      } catch (e) {
+        LoadingDialog.hide();
+        SnackBarUtils.showSimple(
+          title: 'Verification Error',
+          message: 'Failed to verify payment: $e',
+          color: Colors.red,
+        );
+      }
     });
   }
 

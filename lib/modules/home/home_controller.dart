@@ -4,6 +4,8 @@ import 'package:aavak_egs/services/auth_service.dart';
 import 'package:aavak_egs/services/aavak_api_service.dart';
 import 'package:aavak_egs/services/deep_link_service.dart';
 import 'package:aavak_egs/services/data_processing_service.dart';
+import 'package:aavak_egs/services/cart_service.dart';
+import 'package:aavak_egs/services/api/address_api_service.dart';
 import 'package:aavak_egs/utils/app_utils.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
@@ -21,31 +23,9 @@ class HomeController extends GetxController {
   final responseFromInvest = ''.obs;
   final selectedCategoryIndex = 0.obs;
   final DeepLinkService _deepLinkService = DeepLinkService();
-  // Mock address data used by the location bottom sheet
-  final addresses = <AddressModel>[
-    AddressModel(
-      id: 'addr_1',
-      name: 'John Deo',
-      house: '104, Ashirwad Paras',
-      street: 'Corporate Road, Opp Prahalad Nagar Garden, Bh Sales India, Prahlad Nagar',
-      city: 'Ahmedabad',
-      state: 'Gujarat',
-      pincode: '380015',
-      mobileNumber: '9876543210',
-      contactNumber: '9876543210',
-    ),
-    AddressModel(
-      id: 'addr_2',
-      name: 'Sordan Smith',
-      house: '25',
-      street: 'Green Valley Lane, Near Sunset Park, City Center',
-      city: 'Springfield',
-      state: 'Illinois',
-      pincode: '62704',
-      mobileNumber: '1234567890',
-      contactNumber: '1234567890',
-    ),
-  ].obs;
+  // Addresses loaded from API
+  final addresses = <AddressModel>[].obs;
+  final isLoadingAddresses = false.obs;
 
   final selectedAddressIndex = 0.obs;
 
@@ -54,6 +34,18 @@ class HomeController extends GetxController {
     super.onInit();
     _initDeepLinks();
     _loadUserData();
+    _syncCart();
+    _loadAddresses();
+  }
+
+  /// Sync cart with server on app start
+  Future<void> _syncCart() async {
+    try {
+      await CartService.instance.syncWithServer();
+    } catch (e) {
+      // Silently fail - cart sync is not critical for app startup
+      print('Failed to sync cart on startup: $e');
+    }
   }
 
   void selectCategory(int index) {
@@ -72,16 +64,55 @@ class HomeController extends GetxController {
     );
   }
 
-  // Add a new address to the list
-  void addAddress(AddressModel model) {
-    addresses.add(model);
-    selectedAddressIndex.value = addresses.length - 1;
+  /// Load addresses from API
+  Future<void> _loadAddresses() async {
+    try {
+      isLoadingAddresses.value = true;
+
+      final response = await AddressApiService.instance.getAddresses();
+
+      if (response.status == ApiStatus.success) {
+        addresses.value = response.data;
+        // Select default address if available, otherwise select first
+        final defaultIndex = addresses.indexWhere((a) => a.isDefault);
+        if (defaultIndex != -1) {
+          selectedAddressIndex.value = defaultIndex;
+        } else if (addresses.isNotEmpty) {
+          selectedAddressIndex.value = 0;
+        }
+      } else {
+        // Silently fail - addresses are not critical for app startup
+        print('Failed to load addresses: ${response.message}');
+      }
+    } catch (e) {
+      // Silently fail - addresses are not critical for app startup
+      print('Error loading addresses: $e');
+    } finally {
+      isLoadingAddresses.value = false;
+    }
   }
 
-  // Update an existing address at index
-  void updateAddress(int index, AddressModel model) {
+  /// Refresh addresses from API
+  Future<void> refreshAddresses() async {
+    await _loadAddresses();
+  }
+
+  /// Get the currently selected address
+  AddressModel? get selectedAddress {
+    if (addresses.isEmpty) return null;
+    final index = selectedAddressIndex.value;
     if (index >= 0 && index < addresses.length) {
-      addresses[index] = model;
+      return addresses[index];
+    }
+    return addresses.isNotEmpty ? addresses.first : null;
+  }
+
+  /// Get default address
+  AddressModel? get defaultAddress {
+    try {
+      return addresses.firstWhere((a) => a.isDefault);
+    } catch (e) {
+      return addresses.isNotEmpty ? addresses.first : null;
     }
   }
 

@@ -40,21 +40,45 @@ class CartScreen extends StatelessWidget {
         ],
       ),
       body: Obx(() {
-        final List<CartItem> items = controller.items;
-        if (items.isEmpty) {
+        // Show loading indicator while fetching cart
+        if (controller.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        // Use server cart items if available, otherwise fallback to local cart
+        final hasServerCart = controller.serverItems.isNotEmpty;
+        final serverItems = controller.serverItems;
+        final localItems = controller.items;
+
+        if (!hasServerCart && localItems.isEmpty) {
           return const Center(child: CustomText(text: 'Your cart is empty'));
         }
+
         return ListView(
           children: [
             _buildDeliveryHeader(home),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(color: AppColors.borderEE),
-              itemBuilder: (context, index) => _buildCartItem(items[index], controller),
-            ),
+            // Show server cart items if available
+            if (hasServerCart)
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: serverItems.length,
+                separatorBuilder: (_, __) => const Divider(color: AppColors.borderEE),
+                itemBuilder: (context, index) =>
+                    _buildServerCartItem(serverItems[index], controller),
+              )
+            else
+              // Fallback to local cart items
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: localItems.length,
+                separatorBuilder: (_, __) => const Divider(color: AppColors.borderEE),
+                itemBuilder: (context, index) =>
+                    _buildCartItem(localItems[index], controller),
+              ),
             16.g,
             _buildApplyCoupon(),
             16.g,
@@ -124,9 +148,9 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCartItem(CartItem item, CartController controller) {
+  Widget _buildCartItem(CartItemModel item, CartController controller) {
     return GestureDetector(
-      onTap: () => controller.openProductDetail(item.productId),
+      onTap: () => controller.openProductDetail(item.variantId),
       child: Column(
         children: [
           Row(
@@ -214,7 +238,7 @@ class CartScreen extends StatelessWidget {
                       ),
                     ),
                     CustomText(
-                      text: '₹${item.price.toStringAsFixed(2)}',
+                      text: '₹${item.priceValue.toStringAsFixed(2)}',
                       fontWeight: FontWeight.bold,
                     ),
                   ],
@@ -237,9 +261,9 @@ class CartScreen extends StatelessWidget {
                       InkWell(
                         onTap: () {
                           if (item.quantity.value > 1) {
-                            controller.adjustQuantity(item.productId, -1);
+                            controller.adjustQuantity(item.variantId, -1);
                           } else {
-                            controller.removeItem(item.productId);
+                            controller.removeItem(item.variantId);
                           }
                         },
                         child: const Padding(
@@ -260,7 +284,199 @@ class CartScreen extends StatelessWidget {
                         ),
                       ),
                       InkWell(
-                        onTap: () => controller.adjustQuantity(item.productId, 1),
+                        onTap: () => controller.adjustQuantity(item.variantId, 1),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
+                          child: Icon(Icons.add, size: 18, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build cart item from server cart data
+  Widget _buildServerCartItem(CartItemModel item, CartController controller) {
+    return GestureDetector(
+      onTap: () {
+        // TODO: Navigate to product detail using product ID from variant
+        // controller.openProductDetail(item.variantId);
+      },
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE5E5EA)),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: item.productImage != null
+                      ? CachedNetworkImage(
+                          imageUrl: item.productImage!,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) =>
+                              Container(color: AppColors.lightBackground),
+                          errorWidget: (context, url, error) => Container(
+                            color: AppColors.lightBackground,
+                            child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                          ),
+                        )
+                      : Container(
+                          color: AppColors.lightBackground,
+                          child: Icon(Icons.image, color: AppColors.lightTextSecondary),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.productName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${item.quantity > 1 ? '${item.quantity}x' : ''}1 pcs',
+                            style: const TextStyle(color: AppColors.grayAA, fontSize: 12),
+                          ),
+                          const SizedBox(height: 8),
+                          // Stock status
+                          if (!item.inStock)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(color: Colors.red),
+                              ),
+                              child: const Text(
+                                'Out of Stock',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF4E9FD),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(color: const Color(0xFF9427E8)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const AavakCoin(size: 14),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${item.earnCoins} Coins',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF59178B),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    CustomText(
+                      text: '₹${item.subtotal.toStringAsFixed(2)}',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Align(
+                alignment: Alignment.center,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: item.inStock ? AppColors.brandPrimary : Colors.grey,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: item.inStock
+                            ? () {
+                                if (item.quantity > 1) {
+                                  controller.updateServerCartItemQuantity(
+                                    item.id,
+                                    item.quantity.value - 1,
+                                  );
+                                } else {
+                                  controller.removeServerCartItem(item.id);
+                                }
+                              }
+                            : null,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
+                          child: Icon(Icons.remove, size: 18, color: Colors.white),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                        child: Text(
+                          '${item.quantity}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: item.inStock
+                            ? () => controller.updateServerCartItemQuantity(
+                                item.id,
+                                item.quantity.value + 1,
+                              )
+                            : null,
                         child: const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
                           child: Icon(Icons.add, size: 18, color: Colors.white),

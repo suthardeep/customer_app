@@ -64,20 +64,68 @@ class ProductFilters {
 
   ProductFilters({required this.brands, this.priceRange, required this.tags});
 
-  factory ProductFilters.fromJson(Map<String, dynamic> json) {
-    return ProductFilters(
-      brands:
-          (json['brands'] as List<dynamic>?)
-              ?.map((b) => BrandFilter.fromJson(b))
-              .toList() ??
-          [],
-      priceRange: json['priceRange'] != null
-          ? PriceRangeFilter.fromJson(json['priceRange'])
-          : null,
-      tags:
-          (json['tags'] as List<dynamic>?)?.map((t) => TagFilter.fromJson(t)).toList() ??
-          [],
-    );
+  factory ProductFilters.fromJson(dynamic json) {
+    // Handle both old format (with brands/priceRange/tags keys) and new format (array of filters)
+    if (json is List<dynamic>) {
+      // New API format: array of filter objects
+      final brands = <BrandFilter>[];
+      PriceRangeFilter? priceRange;
+      final tags = <TagFilter>[];
+
+      for (final filter in json) {
+        final id = filter['id'] as String?;
+        if (id == 'brandId') {
+          // Extract brands from options
+          if (filter['options'] is List) {
+            brands.addAll(
+              (filter['options'] as List).map(
+                (opt) => BrandFilter(
+                  id: opt['value'] ?? '',
+                  name: opt['label'] ?? '',
+                  count: opt['count'] ?? 0,
+                ),
+              ),
+            );
+          }
+        } else if (id == 'price') {
+          // Price range filter
+          priceRange = PriceRangeFilter(
+            min: double.tryParse(filter['min']?.toString() ?? '0') ?? 0.0,
+            max: double.tryParse(filter['max']?.toString() ?? '0') ?? 0.0,
+          );
+        } else if (id == 'tags' || id == 'size' || id == 'color') {
+          // Tags and other options
+          if (filter['options'] is List) {
+            tags.addAll(
+              (filter['options'] as List).map(
+                (opt) => TagFilter(tag: opt['label'] ?? '', count: opt['count'] ?? 0),
+              ),
+            );
+          }
+        }
+      }
+
+      return ProductFilters(brands: brands, priceRange: priceRange, tags: tags);
+    } else if (json is Map<String, dynamic>) {
+      // Old API format
+      return ProductFilters(
+        brands:
+            (json['brands'] as List<dynamic>?)
+                ?.map((b) => BrandFilter.fromJson(b))
+                .toList() ??
+            [],
+        priceRange: json['priceRange'] != null
+            ? PriceRangeFilter.fromJson(json['priceRange'])
+            : null,
+        tags:
+            (json['tags'] as List<dynamic>?)
+                ?.map((t) => TagFilter.fromJson(t))
+                .toList() ??
+            [],
+      );
+    } else {
+      return ProductFilters(brands: [], priceRange: null, tags: []);
+    }
   }
 
   Map<String, dynamic> toJson() {

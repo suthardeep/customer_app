@@ -1,5 +1,6 @@
 import 'package:aavak_egs/custom/aavak_coin.dart';
 import 'package:aavak_egs/models/product_model.dart';
+import 'package:aavak_egs/modules/product/product_detail_arguments.dart';
 import 'package:aavak_egs/utils/extension.dart';
 import 'package:aavak_egs/utils/router_utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -34,7 +35,10 @@ class ProductCard extends StatelessWidget {
         onTap:
             onTap ??
             () {
-              Get.toNamed(RouterUtils.productDetail, arguments: {'product': product});
+              Get.toNamed(
+                RouterUtils.productDetail,
+                arguments: ProductDetailArguments.fromId(product.id),
+              );
             },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,7 +78,9 @@ class ProductCard extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(borderRadius - 1)),
+                borderRadius: BorderRadius.all(
+                  Radius.circular(borderRadius - 1),
+                ),
                 child: imageViewer,
               ),
             ).paddingAll(2),
@@ -88,38 +94,96 @@ class ProductCard extends StatelessWidget {
             bottom: 0,
             right: 0,
             child: Obx(() {
-              // Prefer cart quantity if item exists in CartService, otherwise fall back to product.quantity
-              final rxItems = CartService.instance.rxItems;
-              int displayedQty = 0;
-              try {
-                final item = rxItems.firstWhere((e) => e.productId == product.id);
-                displayedQty = item.quantity.value;
-              } catch (_) {
-                // If not in cart, show 0 to match global cart state
-                displayedQty = 0;
-              }
+              // Force reactive dependency on cart items by accessing rxItems
+              // This ensures the widget rebuilds when cart changes
+              final cartItems = CartService.instance.rxItems;
+              cartItems.length; // Access to trigger reactivity
+
+              // Check if any variant of this product is in the cart
+              final cartItem = CartService.instance.findCartItemByProduct(
+                product,
+              );
+
+              // Observe the cart item's quantity if it exists to ensure reactivity
+              // Access quantity.value inside Obx so it's observed
+              final displayedQty = cartItem != null
+                  ? cartItem
+                        .quantity
+                        .value // This will trigger rebuild when quantity changes
+                  : 0;
 
               if (displayedQty == 0) {
+                // Check if out of stock
+                final isOutOfStock = product.variants.isNotEmpty
+                    ? product.variants.every((v) => v.quantity <= 0)
+                    : false;
+
+                if (isOutOfStock) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      'Out of Stock',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  );
+                }
+
                 return Material(
                   color: AppColors.lightSurface,
                   borderRadius: BorderRadius.circular(6),
                   child: InkWell(
-                    onTap: () {
-                      CartService.instance.addProduct(product, quantity: 1);
+                    onTap: () async {
+                      // Check stock before adding
+                      if (product.variants.isNotEmpty) {
+                        final availableVariant = product.variants
+                            .firstWhereOrNull((v) => v.quantity > 0);
+                        if (availableVariant == null) {
+                          return; // Out of stock, do nothing
+                        }
+                      }
+
+                      // Add to cart with API sync - use first AVAILABLE variant if product has variants
+                      // For products with variants, we need to add the specific variant
+                      // For products without variants, use product ID
+                      final variantId = product.variants.isNotEmpty
+                          ? (product.variants
+                                    .firstWhereOrNull((v) => v.quantity > 0)
+                                    ?.id ??
+                                product.variants.first.id)
+                          : product.id;
+
+                      await CartService.instance.addProductWithSync(
+                        product,
+                        quantity: 1,
+                      );
                       // sync product observable with cart
-                      try {
-                        final item = CartService.instance.rxItems.firstWhere(
-                          (e) => e.productId == product.id,
-                        );
+                      final item = CartService.instance.findCartItemByVariantId(
+                        variantId,
+                      );
+                      if (item != null) {
                         product.quantity.value = item.quantity.value;
-                      } catch (_) {
+                      } else {
                         product.quantity.value = 1;
                       }
                     },
                     borderRadius: BorderRadius.circular(6),
                     splashColor: AppColors.cyanLight,
                     child: Ink(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.lightSurface,
                         borderRadius: BorderRadius.circular(6),
@@ -147,25 +211,41 @@ class ProductCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     InkWell(
-                      onTap: () {
-                        CartService.instance.adjustQuantity(product.id, -1);
-                        // sync product observable
-                        try {
-                          final item = CartService.instance.rxItems.firstWhere(
-                            (e) => e.productId == product.id,
+                      onTap: () async {
+                        // Decrease quantity with API sync
+                        // Use the variant ID from the cart item (cartItem is already found above)
+                        if (cartItem != null) {
+                          await CartService.instance.adjustQuantityWithSync(
+                            cartItem.variantId,
+                            -1,
                           );
-                          product.quantity.value = item.quantity.value;
-                        } catch (_) {
-                          product.quantity.value = 0;
+                          // sync product observable
+                          final item = CartService.instance
+                              .findCartItemByVariantId(cartItem.variantId);
+                          if (item != null) {
+                            product.quantity.value = item.quantity.value;
+                          } else {
+                            product.quantity.value = 0;
+                          }
                         }
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        child: Icon(Icons.remove, color: AppColors.white, size: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        child: Icon(
+                          Icons.remove,
+                          color: AppColors.white,
+                          size: 16,
+                        ),
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
                       child: Text(
                         displayedQty.toString(),
                         style: TextStyle(
@@ -176,24 +256,34 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                     InkWell(
-                      onTap: () {
-                        CartService.instance.adjustQuantity(
-                          product.id,
-                          1,
-                          productSnapshot: product,
-                        );
-                        try {
-                          final item = CartService.instance.rxItems.firstWhere(
-                            (e) => e.productId == product.id,
+                      onTap: () async {
+                        // Increase quantity with API sync
+                        // Use the variant ID from the cart item (cartItem is already found above)
+                        if (cartItem != null) {
+                          await CartService.instance.adjustQuantityWithSync(
+                            cartItem.variantId,
+                            1,
+                            productSnapshot: product,
                           );
-                          product.quantity.value = item.quantity.value;
-                        } catch (_) {
-                          product.quantity.value++;
+                          final item = CartService.instance
+                              .findCartItemByVariantId(cartItem.variantId);
+                          if (item != null) {
+                            product.quantity.value = item.quantity.value;
+                          } else {
+                            product.quantity.value++;
+                          }
                         }
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        child: Icon(Icons.add, color: AppColors.white, size: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        child: Icon(
+                          Icons.add,
+                          color: AppColors.white,
+                          size: 16,
+                        ),
                       ),
                     ),
                   ],

@@ -1,12 +1,15 @@
+import 'package:aavak_egs/api/api.dart';
+import 'package:aavak_egs/api/api_const.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/models/catalog_models.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:aavak_egs/models/product_model.dart';
 import 'package:aavak_egs/models/subcategory.dart';
-
 import 'package:aavak_egs/services/catalog_service.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/api_res.dart';
 import 'package:aavak_egs/services/api/product_api_service.dart';
-import 'package:aavak_egs/api/enums.dart';
 
 class SubCategoryDetailController extends GetxController {
   final RxString title = ''.obs;
@@ -15,10 +18,23 @@ class SubCategoryDetailController extends GetxController {
   final RxMap<String, dynamic> appliedFilters = <String, dynamic>{}.obs;
   final RxList<SubCategory> subCategories = <SubCategory>[].obs;
   final RxInt selectedIndex = 0.obs;
-  final RxBool isLoadingProducts = false.obs;
+  final Rx<ApiRes<ProductListResponse>> productsRes = Rx(ApiRes.loading());
   String? categoryId;
 
+  // Pagination state
+  final RxBool isLoadingProducts = false.obs;
+  final RxBool hasMoreProducts = true.obs;
+  int currentProductPage = 1;
+  final int productPageSize = 20;
+
   final ScrollController leftRailScrollController = ScrollController();
+  final ScrollController gridScrollController = ScrollController();
+
+  // Pagination state - subcategories (left rail)
+  final RxBool isLoadingSubcategories = false.obs;
+  final RxBool hasMoreSubcategories = false.obs;
+  int currentSubcategoryPage = 1;
+  final int subcategoryPageSize = 50;
 
   @override
   void onReady() {
@@ -113,6 +129,7 @@ class SubCategoryDetailController extends GetxController {
   @override
   void onClose() {
     leftRailScrollController.dispose();
+    gridScrollController.dispose();
     super.onClose();
   }
 
@@ -123,21 +140,39 @@ class SubCategoryDetailController extends GetxController {
     return 'subcategory-${sub.id}-$index';
   }
 
-  /// Load products from API
+  /// Load products from API and update ApiRes + list state
   Future<void> _loadProducts() async {
     if (categoryId == null) return;
 
+    productsRes.value = ApiRes.loading();
+    isLoadingProducts.value = true;
+    currentProductPage = 1;
+
     try {
-      isLoadingProducts.value = true;
-      final response = await ProductApiService.instance.fetchProductsList(
-        categoryId: categoryId,
-        page: 1,
-        pageSize: 50,
+      final response = await Api.client.get<ProductListResponse>(
+        endPoint: ApiConst.productsList,
+        queryParams: {
+          'page': currentProductPage.toString(),
+          'currentPage': currentProductPage.toString(),
+          'pageSize': productPageSize.toString(),
+          'sortByField': 'createdAt',
+          'isAscending': 'false',
+          if (categoryId != null) 'categoryId': categoryId,
+        },
+        cacheRes: true,
+        directAssign: true,
+        getCacheData: (value) => productsRes.value = value,
       );
 
+      productsRes.value = response;
+
       if (response.status == ApiStatus.success) {
-        allProducts.assignAll(response.data.data);
+        final listRes = response.data;
+        allProducts.assignAll(listRes.data);
         products.assignAll(allProducts);
+
+        // Update pagination state
+        hasMoreProducts.value = listRes.meta.hasNextPage;
       }
     } catch (e) {
       debugPrint('Error loading products: $e');
@@ -150,9 +185,73 @@ class SubCategoryDetailController extends GetxController {
           products.assignAll(allProducts);
         }
       } catch (_) {}
+
+      productsRes.value = ApiRes.copy(
+        status: ApiStatus.error,
+        message: 'Failed to load products: $e',
+        error: ApiError.unknown(title: 'Network Error', message: e.toString()),
+      );
     } finally {
       isLoadingProducts.value = false;
     }
+  }
+
+  /// Load more products (pagination)
+  Future<void> loadMoreProducts() async {
+    if (categoryId == null || isLoadingProducts.value || !hasMoreProducts.value) return;
+
+    isLoadingProducts.value = true;
+    currentProductPage++;
+
+    try {
+      final response = await Api.client.get<ProductListResponse>(
+        endPoint: ApiConst.productsList,
+        queryParams: {
+          'page': currentProductPage.toString(),
+          'currentPage': currentProductPage.toString(),
+          'pageSize': productPageSize.toString(),
+          'sortByField': 'createdAt',
+          'isAscending': 'false',
+          if (categoryId != null) 'categoryId': categoryId,
+        },
+        cacheRes: true,
+        directAssign: true,
+      );
+
+      if (response.status == ApiStatus.success) {
+        final listRes = response.data;
+        // Append new products
+        allProducts.addAll(listRes.data);
+
+        // Reapply filters if any are active
+        if (appliedFilters.isNotEmpty) {
+          applyFilters(appliedFilters);
+        } else {
+          products.addAll(listRes.data);
+        }
+
+        // Update pagination state
+        hasMoreProducts.value = listRes.meta.hasNextPage;
+      }
+    } catch (e) {
+      debugPrint('Error loading more products: $e');
+      currentProductPage--; // Revert page on error
+    } finally {
+      isLoadingProducts.value = false;
+    }
+  }
+
+  /// Public entry to use with ApiFuture-style handling
+  Future<void> loadProducts() => _loadProducts();
+
+  /// Load more subcategories (placeholder until API supports pagination)
+  Future<void> loadMoreSubcategories() async {
+    if (isLoadingSubcategories.value || !hasMoreSubcategories.value) return;
+    isLoadingSubcategories.value = true;
+    currentSubcategoryPage++;
+    // TODO: integrate subcategory pagination API when available
+    hasMoreSubcategories.value = false;
+    isLoadingSubcategories.value = false;
   }
 
   /// Select a subcategory from the left rail and update displayed products/title
@@ -163,6 +262,12 @@ class SubCategoryDetailController extends GetxController {
 
     // Scroll to selected item
     Future.delayed(const Duration(milliseconds: 50), _scrollToSelected);
+
+    // Reset pagination when switching subcategories
+    currentProductPage = 1;
+    hasMoreProducts.value = true;
+    allProducts.clear();
+    products.clear();
 
     // Load products for the selected subcategory
     _loadProducts();

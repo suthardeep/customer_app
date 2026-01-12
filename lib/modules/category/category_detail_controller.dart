@@ -1,12 +1,15 @@
+import 'package:aavak_egs/api/api.dart';
+import 'package:aavak_egs/api/api_const.dart';
+import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/api_res.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/data/mock_categories.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:aavak_egs/utils/router_utils.dart';
+import 'package:aavak_egs/models/category_tree_model.dart';
 import 'package:aavak_egs/models/subcategory.dart';
 import 'package:aavak_egs/services/catalog_service.dart';
-import 'package:aavak_egs/services/api/category_api_service.dart';
-import 'package:aavak_egs/models/category_tree_model.dart';
-import 'package:aavak_egs/api/enums.dart';
+import 'package:aavak_egs/utils/router_utils.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class CategoryDetailController extends GetxController {
   // UI display categories (simple model for left rail)
@@ -24,6 +27,9 @@ class CategoryDetailController extends GetxController {
   int currentCategoryPage = 1;
   final int categoryPageSize = 20;
 
+  // API state
+  final Rx<ApiRes<CategoryTreeResponse>> categoriesRes = Rx(ApiRes.loading());
+
   @override
   void onInit() {
     super.onInit();
@@ -32,27 +38,34 @@ class CategoryDetailController extends GetxController {
 
   /// Load initial categories from API
   Future<void> loadInitialCategories() async {
+    categoriesRes.value = ApiRes.loading();
     isLoadingCategories.value = true;
     currentCategoryPage = 1;
 
     try {
-      final response = await CategoryApiService.instance.fetchCategoriesList(
-        page: currentCategoryPage,
-        pageSize: categoryPageSize,
+      final response = await Api.client.get<CategoryTreeResponse>(
+        endPoint: ApiConst.categoriesTree,
+        queryParams: {
+          'page': currentCategoryPage.toString(),
+          'currentPage': currentCategoryPage.toString(),
+          'pageSize': categoryPageSize.toString(),
+          'sortByField': 'createdAt',
+          'isAscending': 'false',
+        },
+        cacheRes: true,
+        directAssign: true,
+        getCacheData: (value) {
+          if (value.status == ApiStatus.success) {
+            _assignCategories(value.data);
+            categoriesRes.value = value;
+          }
+        },
       );
 
+      categoriesRes.value = response;
+
       if (response.status == ApiStatus.success) {
-        categoryTreeData.value = response.data;
-
-        // Convert to simple Category model for left rail display
-        categories.value = response.data
-            .map((c) => Category(name: c.name, imageUrl: c.image ?? ''))
-            .toList();
-
-        // Update pagination state
-        if (response.paginationMeta != null) {
-          hasMoreCategories.value = response.paginationMeta!.hasNextPage;
-        }
+        _assignCategories(response.data);
 
         // Handle initial selection
         final args = Get.arguments as Map<String, dynamic>?;
@@ -66,6 +79,11 @@ class CategoryDetailController extends GetxController {
       debugPrint('Error loading categories: $e');
       // Fallback to mock data if API fails
       _loadMockCategories();
+      categoriesRes.value = ApiRes.copy(
+        status: ApiStatus.error,
+        message: 'Failed to load categories: $e',
+        error: ApiError.unknown(title: 'Network Error', message: e.toString()),
+      );
     } finally {
       isLoadingCategories.value = false;
     }
@@ -79,25 +97,26 @@ class CategoryDetailController extends GetxController {
     currentCategoryPage++;
 
     try {
-      final response = await CategoryApiService.instance.fetchCategoriesList(
-        page: currentCategoryPage,
-        pageSize: categoryPageSize,
+      final response = await Api.client.get<CategoryTreeResponse>(
+        endPoint: ApiConst.categoriesTree,
+        queryParams: {
+          'page': currentCategoryPage.toString(),
+          'currentPage': currentCategoryPage.toString(),
+          'pageSize': categoryPageSize.toString(),
+          'sortByField': 'createdAt',
+          'isAscending': 'false',
+        },
+        cacheRes: true,
+        directAssign: true,
       );
 
       if (response.status == ApiStatus.success) {
-        // Append new categories
-        categoryTreeData.addAll(response.data);
-
+        final data = response.data;
+        categoryTreeData.addAll(data.data);
         categories.addAll(
-          response.data
-              .map((c) => Category(name: c.name, imageUrl: c.image ?? ''))
-              .toList(),
+          data.data.map((c) => Category(name: c.name, imageUrl: c.image ?? '')).toList(),
         );
-
-        // Update pagination state
-        if (response.paginationMeta != null) {
-          hasMoreCategories.value = response.paginationMeta!.hasNextPage;
-        }
+        hasMoreCategories.value = data.hasNextPage;
       }
     } catch (e) {
       debugPrint('Error loading more categories: $e');
@@ -131,6 +150,14 @@ class CategoryDetailController extends GetxController {
         subCategories[i].isSelected.value = i == selectedSubCategoryIndex.value;
       }
     }
+  }
+
+  void _assignCategories(CategoryTreeResponse data) {
+    categoryTreeData.value = data.data;
+    categories.value = data.data
+        .map((c) => Category(name: c.name, imageUrl: c.image ?? ''))
+        .toList();
+    hasMoreCategories.value = data.hasNextPage;
   }
 
   /// Load subcategories for currently selected category

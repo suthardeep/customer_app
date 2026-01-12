@@ -2,6 +2,9 @@
 // import 'package:aavak_egs/models/user_model.dart';
 import 'package:aavak_egs/models/category_tree_model.dart';
 import 'package:aavak_egs/models/product_model.dart';
+import 'package:aavak_egs/models/address_model.dart';
+import 'package:aavak_egs/models/cart_item.dart';
+import 'package:aavak_egs/models/order_model.dart';
 import 'package:aavak_egs/services/api/product_api_service.dart';
 
 class ApiConst {
@@ -37,6 +40,14 @@ class ApiConst {
         .map((e) => Product.fromJson(e as Map<String, dynamic>))
         .toList(),
     ProductListResponse: (json) => ProductListResponse.fromJson(json),
+    AddressModel: (json) => AddressModel.fromJson(json),
+    List<AddressModel>: (json) => (json as List<dynamic>)
+        .map((e) => AddressModel.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    CartModel: (json) => CartModel.fromJson(json),
+    CartItemModel: (json) => CartItemModel.fromJson(json),
+    CheckoutSessionModel: (json) => CheckoutSessionModel.fromJson(json),
+    RazorpayOrderModel: (json) => RazorpayOrderModel.fromJson(json),
   };
 
   /// ++++++++++++++++++++++ Auth Endpoints +++++++++++++++++++++++
@@ -56,6 +67,20 @@ class ApiConst {
   /// ++++++++++++++++++++++ Products Endpoints +++++++++++++++++++++++
   static const String products = "products";
   static const String productsList = "products/public/list";
+  static const String productDetails = "products/public/details";
+
+  /// ++++++++++++++++++++++ Address Endpoints +++++++++++++++++++++++
+  static const String addresses = "addresses";
+
+  /// ++++++++++++++++++++++ Cart Endpoints +++++++++++++++++++++++
+  static const String cart = "cart";
+  static const String cartItems = "cart/items";
+
+  /// ++++++++++++++++++++++ Order Endpoints +++++++++++++++++++++++
+  static const String orders = "orders";
+  static const String ordersCheckout = "orders/checkout";
+  static const String ordersBuyNow = "orders/buy-now";
+  static const String ordersInitiatePayment = "orders/initiate-payment";
 
   // Add your API endpoints here
   // static const String getUserDetails = "user/details";

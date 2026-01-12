@@ -1,10 +1,17 @@
-import 'package:aavak_egs/models/cart_item.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:aavak_egs/utils/snackbar_utils.dart';
+import 'package:aavak_egs/api/api.dart';
+import 'package:aavak_egs/api/api_const.dart';
+import 'package:aavak_egs/api/api_error.dart';
+import 'package:aavak_egs/api/api_res.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/data/mock_products.dart';
 import 'package:aavak_egs/models/product_model.dart';
+import 'package:aavak_egs/modules/product/product_detail_arguments.dart';
 import 'package:aavak_egs/services/cart_service.dart';
+import 'package:aavak_egs/services/api/cart_api_service.dart';
+import 'package:aavak_egs/utils/snackbar_utils.dart';
+import 'package:aavak_egs/utils/loading_dialog.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class ProductDetailController extends GetxController {
   late Product product;
@@ -17,6 +24,7 @@ class ProductDetailController extends GetxController {
   // UI state
   final RxInt selectedColorIndex = 0.obs;
   final RxInt selectedSizeIndex = 0.obs;
+  final Rxn<ProductVariant> selectedVariant = Rxn<ProductVariant>();
   final RxInt quantity = 1.obs;
   final RxBool isExpanded = true.obs;
   final RxBool isSellerDetailsExpanded = true.obs;
@@ -53,46 +61,210 @@ class ProductDetailController extends GetxController {
   // Cart state
   final RxBool inCart = false.obs;
 
+  // API state for product details
+  final Rx<ApiRes<Product>> productRes = Rx(ApiRes.loading());
+
+  /// Get current price based on selected variant or product base price
+  double get currentPrice {
+    return selectedVariant.value?.sellingPrice ?? product.price;
+  }
+
+  /// Get current MRP based on selected variant or product base MRP
+  double get currentMrp {
+    return selectedVariant.value?.mrp ?? product.mrp;
+  }
+
+  /// Get discount percentage
+  String get discountPercent {
+    final mrp = currentMrp;
+    final price = currentPrice;
+    if (mrp > 0 && price > 0) {
+      final discount = ((mrp - price) / mrp * 100).round();
+      return '$discount%';
+    }
+    return '0%';
+  }
+
+  /// Get earn coins based on selected variant or product
+  int get currentEarnCoins {
+    return selectedVariant.value?.earnCoins ?? product.earnCoins;
+  }
+
   @override
   void onInit() {
     super.onInit();
-    // Get product from arguments: supports either a full `product` or a `productId`.
-    final args = Get.arguments as Map<String, dynamic>?;
-    if (args != null) {
-      if (args['product'] is Product) {
-        product = args['product'] as Product;
-      } else if (args['productId'] is String) {
-        final String pid = args['productId'] as String;
-        product = _findProductById(pid) ?? mockProducts.first;
-      } else {
-        product = mockProducts.first;
-      }
-    } else {
-      product = mockProducts.first;
-    }
-    // Initialize images for carousel; use product image as primary
-    images.assignAll([
-      product.imageUrl,
-      // add a couple of placeholder variants (picsum) for demo
-      'https://picsum.photos/800/600?image=10',
-      'https://picsum.photos/800/600?image=20',
-      'https://picsum.photos/800/600?image=30',
-    ]);
+    // Initialize with first mock product to prevent late initialization error
+    product = mockProducts.first;
 
+    // Initialize page controller and listener
     pageController = PageController(viewportFraction: 0.88);
     pageController.addListener(() {
       final page = pageController.hasClients ? pageController.page ?? 0.0 : 0.0;
       currentImageIndex.value = page.round();
     });
-    // Initialize cart state for this product if already present
-    CartItem? existing = CartService.instance.items.firstWhere(
-      (e) => e.productId == product.id,
-      orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
-    );
 
-    if (existing.productId != '') {
-      inCart.value = true;
-      quantity.value = existing.quantity.value;
+    // Get typed arguments
+    final args = Get.arguments;
+    ProductDetailArguments? detailArgs;
+
+    // Support both new typed arguments and legacy Map arguments
+    if (args is ProductDetailArguments) {
+      detailArgs = args;
+    } else if (args is Map<String, dynamic>) {
+      // Legacy support
+      if (args['product'] is Product) {
+        detailArgs = ProductDetailArguments.fromProduct(args['product'] as Product);
+      } else if (args['productId'] is String) {
+        detailArgs = ProductDetailArguments.fromId(args['productId'] as String);
+      }
+    }
+
+    // Handle arguments
+    if (detailArgs != null) {
+      if (detailArgs.productId != null) {
+        // Fetch product by ID
+        _fetchProductDetails(detailArgs.productId!);
+      } else if (detailArgs.product != null) {
+        // Use provided product but also fetch latest details
+        product = detailArgs.product!;
+        _fetchProductDetails(detailArgs.product!.id);
+      } else {
+        _initializeProduct();
+      }
+    } else {
+      _initializeProduct();
+    }
+  }
+
+  void _initializeProduct() {
+    // Initialize images for carousel; use product's mediaUrls if available
+    if (product.mediaUrls.isNotEmpty) {
+      images.assignAll(product.mediaUrls);
+    } else {
+      // Fallback to thumbnail if mediaUrls is empty
+      images.assignAll([product.thumbnailUrl]);
+    }
+
+    // Set default variant if available and initialize indices
+    if (product.variants.isNotEmpty) {
+      // First, check if any variant is already in the cart
+      ProductVariant? variantInCart;
+      for (final variant in product.variants) {
+        final cartItem = CartService.instance.findCartItemByVariantId(variant.id);
+        if (cartItem != null) {
+          variantInCart = variant;
+          break;
+        }
+      }
+
+      // Select the variant in cart, or default to first variant
+      selectedVariant.value = variantInCart ?? product.variants.first;
+
+      // Initialize size and color indices to match the selected variant
+      final variant = selectedVariant.value!;
+      final variantSize = variant.attributes['size']?.toString();
+      final variantColor = variant.attributes['color']?.toString();
+
+      if (variantSize != null) {
+        final sizeIndex = availableSizes.indexOf(variantSize);
+        if (sizeIndex >= 0) {
+          selectedSizeIndex.value = sizeIndex;
+        }
+      }
+
+      if (variantColor != null) {
+        final colorIndex = availableColors.indexOf(variantColor);
+        if (colorIndex >= 0) {
+          selectedColorIndex.value = colorIndex;
+        }
+      }
+    }
+
+    // Check if this product (or any of its variants) is already in the cart
+    inCart.value = false;
+    quantity.value = 1;
+
+    if (product.variants.isNotEmpty) {
+      // Product has variants - check if selected variant is in cart by variantId
+      final cartItem = CartService.instance.findCartItemByVariantId(
+        selectedVariant.value?.id ?? '',
+      );
+      if (cartItem != null) {
+        inCart.value = true;
+        quantity.value = cartItem.quantity.value;
+      }
+    } else {
+      // No variants - check by product ID
+      final cartItem = CartService.instance.findCartItemByVariantId(product.id);
+      if (cartItem != null) {
+        inCart.value = true;
+        quantity.value = cartItem.quantity.value;
+      }
+    }
+  }
+
+  Future<void> _fetchProductDetails(String productId) async {
+    productRes.value = ApiRes.loading();
+
+    try {
+      final response = await Api.client.get<Product>(
+        endPoint: '${ApiConst.productDetails}/$productId',
+        // endPoint: '${ApiConst.productDetails}/206452a1-60ec-4259-8029-58cd88b359cd',
+        cacheRes: true,
+        getCacheData: (value) {
+          // Ensure product is updated before signaling success to UI
+          if (value.status == ApiStatus.success) {
+            product = value.data;
+            _initializeProduct();
+          }
+          productRes.value = value;
+        },
+      );
+
+      // Update product first so UI rebuild sees latest data
+      if (response.status == ApiStatus.success) {
+        product = response.data;
+        _initializeProduct();
+      } else {
+        // Fallback to mock data on error
+        product = _findProductById(productId) ?? mockProducts.first;
+        _initializeProduct();
+      }
+
+      // Now publish the response to trigger UI rebuild
+      productRes.value = response;
+    } catch (e) {
+      // Fallback to mock data on exception
+      product = _findProductById(productId) ?? mockProducts.first;
+      _initializeProduct();
+
+      productRes.value = ApiRes.copy(
+        status: ApiStatus.error,
+        message: 'Failed to load product details: $e',
+        error: ApiError.unknown(title: 'Error', message: e.toString()),
+      );
+    }
+  }
+
+  /// Retry loading product details
+  void retryLoadProduct() {
+    final args = Get.arguments;
+    ProductDetailArguments? detailArgs;
+
+    if (args is ProductDetailArguments) {
+      detailArgs = args;
+    } else if (args is Map<String, dynamic>) {
+      if (args['product'] is Product) {
+        detailArgs = ProductDetailArguments.fromProduct(args['product'] as Product);
+      } else if (args['productId'] is String) {
+        detailArgs = ProductDetailArguments.fromId(args['productId'] as String);
+      }
+    }
+
+    if (detailArgs?.productId != null) {
+      _fetchProductDetails(detailArgs!.productId!);
+    } else if (detailArgs?.product != null) {
+      _fetchProductDetails(detailArgs!.product!.id);
     }
   }
 
@@ -106,21 +278,111 @@ class ProductDetailController extends GetxController {
 
   void selectColor(int index) {
     selectedColorIndex.value = index;
+    _updateSelectedVariant();
   }
 
   void selectSize(int index) {
     selectedSizeIndex.value = index;
+    _updateSelectedVariant();
+  }
+
+  /// Get unique sizes from product variants
+  List<String> get availableSizes {
+    if (product.variants.isEmpty) return [];
+    final sizes = product.variants
+        .map((v) => v.attributes['size']?.toString() ?? '')
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList();
+    return sizes;
+  }
+
+  /// Get unique colors from product variants
+  List<String> get availableColors {
+    if (product.variants.isEmpty) return [];
+    final colors = product.variants
+        .map((v) => v.attributes['color']?.toString() ?? '')
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList();
+    return colors;
+  }
+
+  /// Get currently selected size
+  String? get selectedSize {
+    if (availableSizes.isEmpty) return null;
+    if (selectedSizeIndex.value >= availableSizes.length) return null;
+    return availableSizes[selectedSizeIndex.value];
+  }
+
+  /// Get currently selected color
+  String? get selectedColor {
+    if (availableColors.isEmpty) return null;
+    if (selectedColorIndex.value >= availableColors.length) return null;
+    return availableColors[selectedColorIndex.value];
+  }
+
+  /// Find variant matching current size/color selection
+  ProductVariant? _findMatchingVariant() {
+    if (product.variants.isEmpty) return null;
+
+    final size = selectedSize;
+    final color = selectedColor;
+
+    return product.variants.firstWhereOrNull((variant) {
+      final variantSize = variant.attributes['size']?.toString();
+      final variantColor = variant.attributes['color']?.toString();
+
+      final sizeMatch = size == null || variantSize == size;
+      final colorMatch = color == null || variantColor == color;
+
+      return sizeMatch && colorMatch;
+    });
+  }
+
+  /// Update selected variant when size/color changes
+  void _updateSelectedVariant() {
+    selectedVariant.value = _findMatchingVariant();
+
+    // Check if the newly selected variant is in cart
+    inCart.value = false;
+    quantity.value = 1;
+
+    if (selectedVariant.value != null) {
+      final cartItem = CartService.instance.findCartItemByVariantId(
+        selectedVariant.value!.id,
+      );
+      if (cartItem != null) {
+        inCart.value = true;
+        quantity.value = cartItem.quantity.value;
+      }
+    }
   }
 
   void incrementQuantity() {
     if (inCart.value) {
-      CartService.instance.adjustQuantity(product.id, 1, productSnapshot: product);
+      // Check stock availability before incrementing
+      final variant = selectedVariant.value;
+      final variantId = variant?.id ?? product.id;
+
+      // Get current cart quantity
+      final cartItem = CartService.instance.findCartItemByVariantId(variantId);
+      final currentQty = cartItem?.quantity.value ?? 0;
+
+      // Check if we can add more (if variant exists, check its stock)
+      if (variant != null && currentQty >= variant.quantity) {
+        SnackBarUtils.showSimple(
+          title: 'Stock Limit',
+          message: 'Only ${variant.quantity} items available in stock',
+          color: Colors.orange,
+        );
+        return;
+      }
+
+      CartService.instance.adjustQuantity(variantId, 1, productSnapshot: product);
       // sync local quantity with cart
-      CartItem item = CartService.instance.items.firstWhere(
-        (e) => e.productId == product.id,
-        orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
-      );
-      if (item.productId != '') quantity.value = item.quantity.value;
+      final item = CartService.instance.findCartItemByVariantId(variantId);
+      if (item != null) quantity.value = item.quantity.value;
     } else {
       quantity.value++;
     }
@@ -128,15 +390,15 @@ class ProductDetailController extends GetxController {
 
   void decrementQuantity() {
     if (inCart.value) {
-      CartService.instance.adjustQuantity(product.id, -1);
-      final item = CartService.instance.items.firstWhere(
-        (e) => e.productId == product.id,
-        orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
-      );
-      if (item.productId != '') {
-        quantity.value = item.quantity.value;
-      } else {
+      // Use selected variant ID if available, otherwise product ID
+      final variantId = selectedVariant.value?.id ?? product.id;
+      CartService.instance.adjustQuantity(variantId, -1);
+      final item = CartService.instance.findCartItemByVariantId(variantId);
+      if (item == null) {
+        // Item removed from cart
         inCart.value = false;
+      } else {
+        quantity.value = item.quantity.value;
       }
     } else {
       if (quantity.value > 1) {
@@ -162,26 +424,87 @@ class ProductDetailController extends GetxController {
     );
   }
 
-  void addToCart() {
-    inCart.value = true;
-    CartService.instance.addProduct(product, quantity: quantity.value);
-    // sync local quantity with cart
-    CartItem item = CartService.instance.items.firstWhere(
-      (e) => e.productId == product.id,
-      orElse: () => CartItem(productId: '', title: 'title', imageUrl: '', price: 0),
-    );
-    if (item.productId != '') quantity.value = item.quantity.value;
-    SnackBarUtils.showSimple(
-      title: 'Added to Cart',
-      message: '${product.title} added to cart',
-    );
+  Future<void> addToCart() async {
+    // Validate variant selection if product has variants
+    if (product.hasVariants && selectedVariant.value == null) {
+      SnackBarUtils.showSimple(
+        title: 'Selection Required',
+        message: 'Please select size and color',
+      );
+      return;
+    }
+
+    // Check if selected variant has stock
+    final variant = selectedVariant.value;
+    if (variant != null && variant.quantity <= 0) {
+      SnackBarUtils.showSimple(
+        title: 'Out of Stock',
+        message: '${variant.displayName} is currently out of stock',
+        color: Colors.orange,
+      );
+      return;
+    }
+
+    LoadingDialog.show(message: 'Adding to cart...');
+
+    try {
+      // Use variant ID if variant is selected, otherwise use product ID
+      final variantId = selectedVariant.value?.id ?? product.id;
+
+      // Debug logging
+      print('🛒 Add to Cart Debug:');
+      print('  Product ID: ${product.id}');
+      print('  Product has variants: ${product.hasVariants}');
+      print('  Selected variant: ${selectedVariant.value?.id}');
+      print('  Variant ID being sent: $variantId');
+      if (selectedVariant.value != null) {
+        print('  Variant details: ${selectedVariant.value!.displayName}');
+        print('  Variant SKU: ${selectedVariant.value!.aavakSku}');
+      }
+
+      final response = await CartApiService.instance.addToCart(
+        variantId: variantId,
+        quantity: quantity.value,
+      );
+
+      LoadingDialog.hide();
+
+      if (response.status == ApiStatus.success) {
+        // Update local cart on successful API call
+        CartService.instance.addProduct(
+          product,
+          quantity: quantity.value,
+          variantIdOverride: variantId,
+        );
+        inCart.value = true;
+
+        // sync local quantity with cart - use variant ID if available
+        final cartItem = CartService.instance.findCartItemByVariantId(variantId);
+        if (cartItem != null) quantity.value = cartItem.quantity.value;
+
+        SnackBarUtils.showSimple(
+          title: 'Added to Cart',
+          message: '${product.name} added to cart',
+        );
+      } else {
+        SnackBarUtils.showSimple(
+          title: 'Error',
+          message: response.message.isNotEmpty
+              ? response.message
+              : 'Failed to add to cart',
+        );
+      }
+    } catch (e) {
+      LoadingDialog.hide();
+
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'Failed to add to cart. Please check your connection and try again.',
+      );
+    }
   }
 
   void buyNow() {
     SnackBarUtils.showSimple(title: 'Buy Now', message: 'Proceeding to checkout...');
   }
-
-  double get currentPrice => sizes[selectedSizeIndex.value]['price'];
-  double get currentMrp => sizes[selectedSizeIndex.value]['mrp'];
-  int get discountPercent => (((currentMrp - currentPrice) / currentMrp) * 100).round();
 }

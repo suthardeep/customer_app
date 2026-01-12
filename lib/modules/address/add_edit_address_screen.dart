@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:aavak_egs/models/address_model.dart';
 import 'package:aavak_egs/modules/home/home_controller.dart';
+import 'package:aavak_egs/services/api/address_api_service.dart';
+import 'package:aavak_egs/api/enums.dart';
 import 'package:aavak_egs/custom/custom_text_field.dart';
 import 'package:aavak_egs/custom/custom_appbar.dart';
 import 'package:aavak_egs/custom/custom_button.dart';
 import 'package:aavak_egs/utils/snackbar_utils.dart';
+import 'package:aavak_egs/utils/loading_dialog.dart';
 
 class AddEditAddressScreen extends StatefulWidget {
   final AddressModel? address;
@@ -28,6 +31,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   bool _isDefault = false;
+  bool _isLoading = false;
 
   HomeController get _controller => Get.find<HomeController>();
 
@@ -36,12 +40,13 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
     super.initState();
     final a = widget.address;
     _nameController = TextEditingController(text: a?.name ?? '');
-    _mobileController = TextEditingController(text: a?.mobileNumber ?? '');
-    _houseController = TextEditingController(text: a?.house ?? '');
-    _streetController = TextEditingController(text: a?.street ?? '');
+    _mobileController = TextEditingController(text: a?.phone ?? '');
+    _houseController = TextEditingController(text: a?.addressLine1 ?? '');
+    _streetController = TextEditingController(text: a?.addressLine2 ?? '');
     _zipController = TextEditingController(text: a?.pincode ?? '');
     _cityController = TextEditingController(text: a?.city ?? '');
     _stateController = TextEditingController(text: a?.state ?? '');
+    _isDefault = a?.isDefault ?? false;
   }
 
   @override
@@ -56,7 +61,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     // Manual validation because CustomTextField is not a FormField
     if (_nameController.text.trim().isEmpty) {
       SnackBarUtils.showSimple(title: 'Please enter full name');
@@ -66,26 +71,110 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
       SnackBarUtils.showSimple(title: 'Please enter mobile number');
       return;
     }
-
-    final model = AddressModel(
-      id: widget.address?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      name: _nameController.text.trim(),
-      house: _houseController.text.trim(),
-      street: _streetController.text.trim(),
-      city: _cityController.text.trim(),
-      state: _stateController.text.trim(),
-      pincode: _zipController.text.trim(),
-      mobileNumber: _mobileController.text.trim(),
-      contactNumber: _mobileController.text.trim(),
-    );
-
-    if (widget.index != null) {
-      _controller.updateAddress(widget.index!, model);
-    } else {
-      _controller.addAddress(model);
+    if (_houseController.text.trim().isEmpty) {
+      SnackBarUtils.showSimple(title: 'Please enter address line 1');
+      return;
+    }
+    if (_cityController.text.trim().isEmpty) {
+      SnackBarUtils.showSimple(title: 'Please enter city');
+      return;
+    }
+    if (_stateController.text.trim().isEmpty) {
+      SnackBarUtils.showSimple(title: 'Please enter state');
+      return;
+    }
+    if (_zipController.text.trim().isEmpty) {
+      SnackBarUtils.showSimple(title: 'Please enter pincode');
+      return;
     }
 
-    Get.back();
+    if (_isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    LoadingDialog.show(
+      message: widget.address != null
+          ? 'Updating address...'
+          : 'Creating address...',
+    );
+
+    try {
+      final isEdit = widget.address != null;
+      final addressId = widget.address?.id;
+
+      final response = isEdit
+          ? await AddressApiService.instance.updateAddress(
+              addressId: addressId!,
+              name: _nameController.text.trim(),
+              phone: _mobileController.text.trim(),
+              addressLine1: _houseController.text.trim(),
+              addressLine2: _streetController.text.trim().isEmpty
+                  ? null
+                  : _streetController.text.trim(),
+              city: _cityController.text.trim(),
+              state: _stateController.text.trim(),
+              pincode: _zipController.text.trim(),
+              isDefault: _isDefault,
+            )
+          : await AddressApiService.instance.createAddress(
+              name: _nameController.text.trim(),
+              phone: _mobileController.text.trim(),
+              addressLine1: _houseController.text.trim(),
+              addressLine2: _streetController.text.trim().isEmpty
+                  ? null
+                  : _streetController.text.trim(),
+              city: _cityController.text.trim(),
+              state: _stateController.text.trim(),
+              pincode: _zipController.text.trim(),
+              isDefault: _isDefault,
+            );
+
+      LoadingDialog.hide();
+
+      if (response.status == ApiStatus.success) {
+        // Refresh addresses in HomeController
+        await _controller.refreshAddresses();
+
+        // If this is the default address or it's the first address, select it
+        if (_isDefault || _controller.addresses.length == 1) {
+          final newAddress = response.data;
+          final index = _controller.addresses.indexWhere(
+            (a) => a.id == newAddress.id,
+          );
+          if (index != -1) {
+            _controller.selectAddress(index);
+          }
+        }
+
+        SnackBarUtils.showSimple(
+          title: isEdit
+              ? 'Address updated successfully'
+              : 'Address created successfully',
+        );
+        Get.back();
+      } else {
+        SnackBarUtils.showSimple(
+          title: 'Error',
+          message: response.message.isNotEmpty
+              ? response.message
+              : (isEdit
+                    ? 'Failed to update address'
+                    : 'Failed to create address'),
+        );
+      }
+    } catch (e) {
+      LoadingDialog.hide();
+      SnackBarUtils.showSimple(
+        title: 'Error',
+        message: 'An error occurred: $e',
+      );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   Widget textField(
@@ -118,7 +207,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
           padding: const EdgeInsets.all(16.0),
           child: Form(
             key: _formKey,
-            child: Column(
+            child: ListView(
               children: [
                 textField(_nameController, 'Full Name'),
                 const SizedBox(height: 12),
@@ -130,7 +219,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: textField(_zipController, 'Zip Code', true)),
+                    Expanded(
+                      child: textField(_zipController, 'Zip Code', true),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(child: textField(_cityController, 'City')),
                   ],
@@ -151,17 +242,20 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                         visualDensity: VisualDensity.compact,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
-                          side: BorderSide(color: Color(0xffCBCBCB), width: 0.5),
+                          side: BorderSide(
+                            color: Color(0xffCBCBCB),
+                            width: 0.5,
+                          ),
                         ),
 
                         activeColor: AppColors.brandPrimary,
-                        onChanged: (v) => setState(() => _isDefault = v ?? false),
+                        onChanged: (v) =>
+                            setState(() => _isDefault = v ?? false),
                       ),
                       const Text('Set as Default Address'),
                     ],
                   ),
                 ),
-                const Spacer(),
                 CustomRaisedButton(
                   onTap: _save,
                   bgColor: AppColors.brandPrimary,
